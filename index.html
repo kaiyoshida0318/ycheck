@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1069 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1070 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5289,7 +5289,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1069</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1070</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -20081,7 +20081,8 @@ function getLatestRankBucket(code, kind) {
 //                        ※1-4位でも30円超はまだ下げている途中＝修正ありにしない。入札価格が未入力なら1-4位だけで出す
 //     入札△-飛ぶ手前固定・入札なし … 出さない
 //   調整-PRオプ（SEO順位。上位＝1〜6位）
-//     PR◯ / PR◯-親-30％固定 … 7位以下・圏外が2回続いた → 修正あり
+//     PR◯                 … 7位以下・圏外が2回続いた → 修正あり
+//     PR◯-親-30％固定      … 出さない（【v1.1070】本人指定。30％で固定と決めた送り込み元＝順位を見て動かさない。§456）
 //     PR◯-子-7％固定       … 出さない（料率を7％より下げられず、打つ手がない）
 //     PR◯-通常-7％固定     … 出さない（【v1.0905】通常商品で7％のまま固定。料率で順位を取りにいかない）
 //     PR△-調整中 / PR×      … 1-6位が2回続いた → 修正あり（状態を合わせる）
@@ -20135,9 +20136,10 @@ function tuneFixInfo(code, kind) {
   }
   const st = effectiveProStatusOf(code);
   if (_proIsC7(st) || _proIsN7(st)) return null;                 // 子は7％から動かせない／【v1.0905】通常-7％固定は料率で順位を取りにいかない
+  if (_proIsP30(st)) return null;                                 // 【v1.1070】親-30％固定も出さない（本人指定「◯なのに7位以下は出なくていい」§456）
   if (proStatusIsCircle(st)) {
     if (noneTop) return { short: '◯なのに' + (lastNull ? '圏外' : '7位以下'),
-      tip: st + ' なのにSEO順位が' + (lastNull ? '圏外（順位なし）' : '7位以下') + runTxt + '。\n→ ' + (_proIsP30(st) ? '30％でも取れていないので見直す' : 'PRオプ料率を上げる、またはPR△にする') };
+      tip: st + ' なのにSEO順位が' + (lastNull ? '圏外（順位なし）' : '7位以下') + runTxt + '。\n→ PRオプ料率を上げる、またはPR△にする' };
     return null;
   }
   if (proStatusIsCross(st)) {
@@ -25565,9 +25567,9 @@ function buildTuneCondHtml(kind) {
           '<span class="tc-li"><span class="tc-num">2</span><span class="tc-ok">入札◯</span> で1-4位でも 入札価格が<span class="tc-neg">30円超</span> → 価格を下げてみる</span>' +
           '<span class="tc-li"><span class="tc-num">3</span><span class="tc-ng">入札△（調整中）</span> なのに 広告が<b>1-4位</b>（2回続けて）かつ 入札価格<b>30円以下</b> → ◯に変える</span>' +
           '<small>※1-4位でも30円超の△は、まだ下げている途中なので修正ありにしません。入札△-飛ぶ手前固定・入札なしは出しません。</small>'
-        : '<span class="tc-li"><span class="tc-num">1</span><span class="tc-ok">PR◯／PR◯-親-30％固定</span> なのに SEOが<span class="tc-neg">7位以下・圏外</span>（2回続けて）→ 料率を上げる／△にする／見直す</span>' +
+        : '<span class="tc-li"><span class="tc-num">1</span><span class="tc-ok">PR◯</span> なのに SEOが<span class="tc-neg">7位以下・圏外</span>（2回続けて）→ 料率を上げる／△にする</span>' +
           '<span class="tc-li"><span class="tc-num">2</span><span class="tc-ng">PR△-調整中／PR×</span> なのに SEOが<b>1-6位</b>（2回続けて）→ 状態を合わせる</span>' +
-          '<small>※<b>PR◯-子-7％固定・PR◯-通常-7％固定は出しません</b>（7％のまま動かさない＝料率で順位を取りにいかないため）。PR△-飛ぶ手前固定も出しません。</small>') +
+          '<small>※<b>PR◯-親-30％固定・PR◯-子-7％固定・PR◯-通常-7％固定は出しません</b>（料率を固定と決めていて、順位を見て動かさないため）。PR△-飛ぶ手前固定も出しません。</small>') +
       '<small>※「2回続けて」＝直近2回の順位取得のどちらも。1日だけのぶれでは出しません（取得が1回しか無い商品はその1回で判定）。</small>' +
       '<small>※その日に対応（値変更・状態変更・対応内容更新）すると当日だけ外れ、翌日また表示。</small></td></tr>' +
     '<tr class="tc-row-watch"><td><span class="tc-badge tc-b-watch">推移確認</span></td><td>' +
@@ -27998,9 +28000,9 @@ function _gptRulesLines() {
     '  - 入札△（調整中）で1〜4位が続き、' + B + '円以下 → 入札◯にできる。',
     '  - 入札△-飛ぶ手前固定＝これより下げると広告が出なくなる値で固定済み。入札なし＝広告を出していない（子商品は親の広告から送り込むので入札なし）。',
     '- PRオプ料率の最低は' + P + '%。SEO順位の「上位」は1〜6位。',
-    '  - PR◯／PR◯-親-30％固定 なのに7位以下・圏外が続く → 料率を上げる、または PR△ にする。',
+    '  - PR◯ なのに7位以下・圏外が続く → 料率を上げる、または PR△ にする。',
     '  - PR△-調整中／PR✕ なのに1〜6位が続く → PR◯ にする、または料率をさらに下げてみる。',
-    '  - PR◯-子-7％固定・PR◯-通常-7％固定・PR△-飛ぶ手前固定 は原則動かさない。',
+    '  - PR◯-親-30％固定・PR◯-子-7％固定・PR◯-通常-7％固定・PR△-飛ぶ手前固定 は原則動かさない。',
     '- 順位は1日だけのぶれで判断しない（Ycheck は直近2回の順位取得が続けて同じ側のときだけ「修正あり」にしている）。',
     '- 効率の目安（Ycheck の色分けと同じ）：広告ROAS 500%以上＝良い／300%以上＝ふつう／それ未満＝悪い。'
       + 'PR広告売上ROAS ' + TH.g + '%以上＝良い／' + TH.y + '%以上＝やや良い／' + TH.o + '%以上＝ふつう／それ未満＝悪い。',
