@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1070 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1071 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5289,7 +5289,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1070</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1071</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -6237,7 +6237,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
             <!-- 【v1.1048】SEO売上トップ15の右に、広告の3つのトップ15（本人指定・§434）。どれも各月の直後に帯を差し込む（同時に出してよい） -->
             <button type="button" id="zdTopAdRevOn" onclick="_zdToggleTop('adRev')">広告売上トップ15</button>
             <button type="button" id="zdTopAdCostOn" onclick="_zdToggleTop('adCost')">広告実績額トップ15</button>
-            <button type="button" id="zdTopRoasOn" onclick="_zdToggleTop('roas')">広告ROASトップ15</button>
+            <button type="button" id="zdTopRoasOn" onclick="_zdToggleTop('roas')">広告ROAS影響度トップ15</button>   <!-- 【v1.1071】広告ROASトップ15 → 影響度（上げ下げ両方・§457） -->
           </span>
           <!-- 【v1.0566】内訳列の金額の下に構成比を出すスイッチ（商品-日月別データの「比率表記」と同じ _zdRatio を見る） -->
           <span id="zdRatioWrap" style="display:inline-flex;align-items:center">
@@ -18484,12 +18484,12 @@ window._zdSetSeoShow=_zdSetSeoShow;
 //     1,000%超で上位を占めるのを防ぐ。実データで 1,000円以上＝毎月25〜36商品）。
 //   ・月途中（1〜N日）は日別データの1〜N日で数える（SEO と同じ）。月別のときだけ（日別・新商品では隠す＝zdSeoWrap ごと）。
 //   ・数字の色＝前月比（SEO と同じ色分け）。広告実績額は「増えた＝青」だが、良し悪しではなく増減の向きだけを表す。
-const ZD_ROAS_MIN_COST = 1000;
+const ZD_ROAS_MIN_COST = 1000;   // 【v1.1071】広告ROASトップ15 を影響度に変えたので、いまは使っていない（残すだけ）
 const ZD_TOP_DEFS = {
   adRev:  { btn: 'zdTopAdRevOn',  color: '#0F766E', label: '広告売上トップ15',   title: '広告売上トップ15商品',   empty: '広告売上のある商品' },
   adCost: { btn: 'zdTopAdCostOn', color: '#B45309', label: '広告実績額トップ15', title: '広告実績額トップ15商品', empty: '広告実績額のある商品' },
-  roas:   { btn: 'zdTopRoasOn',   color: '#7C3AED', label: '広告ROASトップ15',   title: '広告ROASトップ15商品',   empty: '広告実績額 ' + ZD_ROAS_MIN_COST.toLocaleString('ja-JP') + '円以上の商品',
-            note: '広告実績額 ' + ZD_ROAS_MIN_COST.toLocaleString('ja-JP') + '円以上の商品', pct: true },
+  // 【v1.1071】広告ROASトップ15 → 広告ROAS影響度トップ15（本人指定・§457）。上げた商品も下げた商品も、影響の大きさ（絶対値）の順。
+  roas:   { btn: 'zdTopRoasOn',   color: '#7C3AED', label: '広告ROAS影響度トップ15', title: '広告ROAS影響度トップ15商品', empty: '前月と比べられる広告データ', impact: true },
 };
 const ZD_TOP_ORDER = ['adRev', 'adCost', 'roas'];
 const _zdTopShow = { adRev: false, adCost: false, roas: false };
@@ -18517,15 +18517,49 @@ function _zdAdFamByMonth(cutN) {
   }
   return fam;
 }
+// 【v1.1071】広告ROAS影響度（§457）
+//   店の広告ROAS（商品別の合計：R＝Σ広告売上÷Σ広告実績額）が前月→今月で動いた幅を、商品ごとに分ける。
+//     商品 i の影響度（pt）＝（Δ広告売上_i − R前月 × Δ広告実績額_i）÷ Σ広告実績額_今月 × 100
+//   ・全商品の影響度を足すと「R今月 − R前月」にぴったり一致する（足し算で分けられる式）。
+//   ・意味：増えた広告売上から「増えた広告費を前月の店の平均ROASで回したら取れたはずの売上」を引いた分。
+//     ＝プラス：店のROASを押し上げた／マイナス：押し下げた。広告を増やしてROASが前月平均より低い商品はマイナスになる。
+//   ・前月だけ・今月だけ広告がある商品も入る（今月やめた商品は「やめた分」の影響が出る）。
+//   ・月途中（1〜N日）は前月も 1〜N日 どうしで比べる（_zdAdFamByMonth(cutN) が各月 1〜N日で作るため）。
+//   ・親子は代表コードに合算して1商品（ほかのトップ15と同じ）。
+function _zdRoasImpactByMonth(fam) {
+  const map = {}, det = {}, tot = {};
+  const sum = function (m) { let c = 0, r = 0; Object.keys(m || {}).forEach(function (k) { c += m[k].cost; r += m[k].rev; }); return { cost: c, rev: r }; };
+  Object.keys(fam).forEach(function (ym) {
+    const pym = _zdYmAdd(ym, -1), cur = fam[ym], prv = fam[pym];
+    if (!prv) return;
+    const T1 = sum(cur), T0 = sum(prv);
+    if (!(T1.cost > 0) || !(T0.cost > 0)) return;
+    const R0 = T0.rev / T0.cost;
+    tot[ym] = { prevYm: pym, r0: R0 * 100, r1: T1.rev / T1.cost * 100 };
+    const mm = map[ym] = {}, dd = det[ym] = {};
+    const reps = new Set(Object.keys(cur).concat(Object.keys(prv)));
+    reps.forEach(function (rep) {
+      const a = cur[rep] || { cost: 0, rev: 0 }, b = prv[rep] || { cost: 0, rev: 0 };
+      if (!(a.cost || a.rev || b.cost || b.rev)) return;
+      const v = ((a.rev - b.rev) - R0 * (a.cost - b.cost)) / T1.cost * 100;
+      if (!isFinite(v) || Math.abs(v) < 0.005) return;
+      mm[rep] = v;
+      dd[rep] = { cost0: b.cost, rev0: b.rev, cost1: a.cost, rev1: a.rev };
+    });
+  });
+  Object.defineProperty(map, '__det', { value: det });   // 列挙されない（月のキーと混ざらない）
+  Object.defineProperty(map, '__tot', { value: tot });
+  return map;
+}
 // 指標ごとの {ym:{rep:値}}（正の値だけ）。形は _zdSeoByMonth と同じ
 function _zdTopByMonth(k, fam) {
+  if (k === 'roas') return _zdRoasImpactByMonth(fam);   // 【v1.1071】影響度（プラスもマイナスも）
   const map = {};
   Object.keys(fam).forEach(function (ym) {
     Object.keys(fam[ym]).forEach(function (rep) {
       const o = fam[ym][rep]; let v = 0;
       if (k === 'adRev') v = o.rev;
       else if (k === 'adCost') v = o.cost;
-      else if (k === 'roas') v = (o.cost >= ZD_ROAS_MIN_COST && o.rev > 0) ? (o.rev / o.cost * 100) : 0;
       if (v > 0) (map[ym] || (map[ym] = {}))[rep] = v;
     });
   });
@@ -18549,10 +18583,10 @@ function _zdSeoByMonth(){
     (map[ym]||(map[ym]={}))[rep]=seo; }); });
   return map;
 }
-function _zdSeoTop(seoByMonth, ym){
+function _zdSeoTop(seoByMonth, ym, byAbs){
   const m=seoByMonth[ym]||{};
   return Object.keys(m).map(function(code){return {code:code, seo:m[code]};})
-    .sort(function(a,b){return b.seo-a.seo;}).slice(0,15);
+    .sort(byAbs ? function(a,b){return Math.abs(b.seo)-Math.abs(a.seo);} : function(a,b){return b.seo-a.seo;}).slice(0,15);   // 【v1.1071】byAbs＝影響度（大きさの順）
 }
 // 前月比の色・タグ（+20%↑青/+10%↑緑/中間黒/-10%↓茶/-20%↓赤/前月0=新グレー）
 function _zdSeoChgStyle(cur, prev){
@@ -18588,7 +18622,8 @@ function _zdSeoParentSet(){
 function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
   // 【v1.1048】def＝ZD_TOP_DEFS の1つ（広告売上／広告実績額／広告ROAS）。省略＝SEO売上（今までどおり）
   const _d=def||{ title:'SEO売上トップ15商品', empty:'SEO売上のある商品', color:'#1565C0' };
-  const top=_zdSeoTop(seoByMonth, ym);
+  const top=_zdSeoTop(seoByMonth, ym, !!_d.impact);
+  const _imp=!!_d.impact, _impDet=_imp?((seoByMonth.__det||{})[ym]||{}):null, _impTot=_imp?(seoByMonth.__tot||{})[ym]:null;   // 【v1.1071】
   const yy=ym.slice(0,4), mm=ym.slice(5,7);
   let _py=+yy, _pm=+mm-1; if(_pm<1){_pm=12;_py--;}
   const prevYm=_py+'-'+String(_pm).padStart(2,'0');
@@ -18606,8 +18641,24 @@ function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
         ? '<img loading="lazy" src="'+esc(img)+'" onerror="_zdSeoImgErr(this)" style="width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;box-sizing:border-box">'
         : '<div style="width:100%;aspect-ratio:1/1;border-radius:8px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text3);box-sizing:border-box">画像</div>';   /* 【v1.0976】96px固定 → マスの幅いっぱい（正方形） */
       const prevSeo=prevMap[x.code]||0;
-      const cs=_zdSeoChgStyle(x.seo, prevSeo);
-      const tagHtml=cs.tag?'<div style="font-size:12px;font-weight:700;color:'+cs.col+';line-height:1.05;margin-top:2px">'+cs.tag+'</div>':'';
+      let cs=_zdSeoChgStyle(x.seo, prevSeo);
+      let tagHtml=cs.tag?'<div style="font-size:12px;font-weight:700;color:'+cs.col+';line-height:1.05;margin-top:2px">'+cs.tag+'</div>':'';
+      // 【v1.1071】影響度：数字＝店の広告ROASへの影響（pt。青＝押し上げ／赤＝押し下げ）、下の段＝その商品の広告ROAS 前月→今月
+      let _numTxt=fY(x.seo)+(_d.pct?'%':''), _tipX='';
+      if(_imp){
+        const dt=_impDet[x.code]||{cost0:0,rev0:0,cost1:0,rev1:0};
+        const rs=function(rev,cost){return cost>0?fY(rev/cost*100)+'%':'—';};
+        const av=Math.abs(x.seo);
+        _numTxt=(x.seo>0?'+':'−')+(av<10?av.toFixed(1):fY(av))+'pt';
+        cs={ col:(x.seo>0?'#1565C0':'#A32D2D'), tag:'' };
+        const r0=rs(dt.rev0,dt.cost0), r1=rs(dt.rev1,dt.cost1);
+        tagHtml='<div style="font-size:11px;font-weight:600;color:var(--text2);line-height:1.15;margin-top:2px;white-space:nowrap">'
+          +(dt.cost0>0?r0:'新')+'→'+(dt.cost1>0?r1:'広告なし')+'</div>';
+        _tipX='\n店の広告ROASへの影響：'+_numTxt
+          +'\n広告ROAS：'+r0+' → '+r1
+          +'\n広告売上：'+fY(dt.rev0)+' → '+fY(dt.rev1)
+          +'\n広告実績額：'+fY(dt.cost0)+' → '+fY(dt.cost1);
+      }
       const _isParent=!!(parentSet && parentSet.has(x.code));
       // 【v1.0521】案A(スクリム)：写真の上端に薄い暗がりを敷き、その上に順位・親アイコンを置いて常にくっきり見せる。高さは不変。
       const scrim='<div style="position:absolute;top:1px;left:1px;right:1px;height:32px;border-radius:7px 7px 0 0;background:linear-gradient(to bottom,rgba(0,0,0,.48),rgba(0,0,0,0));pointer-events:none;z-index:1"></div>';
@@ -18615,9 +18666,9 @@ function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
       const parentMark=_isParent
         ? '<div title="親子商品（親商品）" style="position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:5px;background:#16a34a;border:1.5px solid rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:2"><svg viewBox="0 0 20 20" style="width:13px;height:13px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 5 L7 5 L13 15 L17 15"/><path d="M3 15 L7 15 L13 5 L17 5"/><polyline points="14.5,2.5 17,5 14.5,7.5"/><polyline points="14.5,12.5 17,15 14.5,17.5"/></svg></div>'
         : '';
-      return '<div title="'+esc(name)+(_isParent?'（親子商品）':'')+'" onclick="_zdSeoOpenGraph(\''+esc(String(x.code).replace(/\\/g,"\\\\").replace(/'/g,"\\'"))+'\')" style="cursor:pointer;min-width:0;text-align:center;position:relative">'
+      return '<div title="'+esc(name+(_isParent?'（親子商品）':'')+_tipX)+'" onclick="_zdSeoOpenGraph(\''+esc(String(x.code).replace(/\\/g,"\\\\").replace(/'/g,"\\'"))+'\')" style="cursor:pointer;min-width:0;text-align:center;position:relative">'
         +'<div style="position:relative;display:block;width:100%;max-width:120px;margin:0 auto;line-height:0">'+imgEl+scrim+rankBadge+parentMark+'</div>'
-        +'<div style="font-family:\'DM Mono\',ui-monospace,monospace;font-weight:700;font-size:15px;color:'+cs.col+';margin-top:6px;line-height:1.2">'+fY(x.seo)+(_d.pct?'%':'')+'</div>'
+        +'<div style="font-family:\'DM Mono\',ui-monospace,monospace;font-weight:700;font-size:15px;color:'+cs.col+';margin-top:6px;line-height:1.2">'+_numTxt+'</div>'
         +tagHtml
         +'</div>';
     }).join('');
@@ -18626,10 +18677,17 @@ function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
     inner='<div style="padding:10px 12px">'
       +'<div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:9px">◎ '+yy+'/'+mm+' '+_d.title+'　'
       +(_d.note?'<span style="font-weight:400;color:var(--text3)">（'+_d.note+'）</span>　':'')
-      +'<span style="font-weight:400;color:var(--text3)">（数字の色＝前月比：'
+      +(_imp
+        // 【v1.1071】影響度の凡例：店の広告ROAS 前月→今月 と、数字の意味
+        ? '<span style="font-weight:400;color:var(--text3)">店の広告ROAS（商品別の合計）'
+          +'<b style="color:var(--text)">'+fY(_impTot.r0)+'%→'+fY(_impTot.r1)+'%</b>'
+          +'（<b style="color:'+(_impTot.r1>=_impTot.r0?'#1565C0':'#A32D2D')+'">'+(_impTot.r1>=_impTot.r0?'+':'−')+fY(Math.abs(_impTot.r1-_impTot.r0))+'pt</b>・前月 '+_impTot.prevYm.replace('-','/')+' と比べて）を商品ごとに分けたもの。'
+          +'数字＝その商品の分：<span style="color:#1565C0;font-weight:700">＋押し上げ</span> <span style="color:#A32D2D;font-weight:700">−押し下げ</span>（大きい順）。下の段＝その商品の広告ROAS 前月→今月'
+          +'</span>'
+        : '<span style="font-weight:400;color:var(--text3)">（数字の色＝前月比：'
       +'<span style="color:#1565C0;font-weight:700">+20%↑</span> <span style="color:#2E7D32;font-weight:700">+10%↑</span> '
       +'<span style="color:#1a1a1a;font-weight:700">中間</span> <span style="color:#BA7517;font-weight:700">-10%↓</span> '
-      +'<span style="color:#A32D2D;font-weight:700">-20%↓</span>）'
+      +'<span style="color:#A32D2D;font-weight:700">-20%↓</span>）')
       +'<span style="margin-left:10px;display:inline-flex;align-items:center;gap:4px;vertical-align:middle"><span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;background:#16a34a"><svg viewBox="0 0 20 20" style="width:11px;height:11px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 5 L7 5 L13 15 L17 15"/><path d="M3 15 L7 15 L13 5 L17 5"/><polyline points="14.5,2.5 17,5 14.5,7.5"/><polyline points="14.5,12.5 17,15 14.5,17.5"/></svg></span><span style="font-weight:800;color:var(--text)">＝親子商品（<span style="color:#16a34a">'+_parentCount+'</span>）</span></span>'
       +'</span></div>'
       // 【v1.0976】★15個を1行に等間隔で並べる（本人指定）。flex＋96px固定だと14個で折り返し、15個目だけ次の行に落ちていた。
