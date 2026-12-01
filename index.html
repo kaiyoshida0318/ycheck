@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1071 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1072 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5289,7 +5289,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1071</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1072</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -11396,8 +11396,21 @@ function classifyFile(filename, rows) {
   if (keySet.has('商品コード') && keySet.has('サブコード')) return 'item';
   if (keySet.has('ストアアカウント_商品コード')) return 'bid';
   if (keySet.has('商品コード') && keySet.has('利用金額')) return 'ad';
+  // 【v1.1072】2026-12 から item-reach の列名が「利用金額」→「利用金額（配信実績）」に変わった（本人報告：種別判定できず・§458）。
+  //   列名が「利用金額」で始まる列があれば広告詳細。ファイル名 item-reach でも広告詳細（fileTypeFromName と同じ）。
+  if (keySet.has('商品コード') && keys.some(k => /^利用金額/.test(String(k).trim()))) return 'ad';
+  if (name.includes('item-reach') || name.includes('item_reach') || name.includes('itemreach')) return 'ad';
 
   return 'unknown';
+}
+// 【v1.1072】広告詳細の「利用金額」を読む。列名の変化（利用金額 → 利用金額（配信実績）など）に強くする（§458）。
+//   ★列名が合わないと 0 円で取り込まれてしまう（エラーにならない）ので、ここでまとめて探す。
+function _adCostOf(r) {
+  if (!r) return 0;
+  const v = r['利用金額'] || r['利用金額（配信実績）'] || r['利用金額(配信実績)'] || r['広告費'] || r['実績額'] || r['消化金額'];
+  if (v != null && v !== '') return toNum(v);
+  for (const k of Object.keys(r)) { if (/^利用金額/.test(String(k).trim())) return toNum(r[k]); }
+  return 0;
 }
 
 // ==================== Parsers ====================
@@ -11464,7 +11477,7 @@ function parseAd(rows) {
     let month = '';
     const m = String(dateStr).match(/(\d{4})[-\/年]?(\d{1,2})/);
     if (m) month = `${m[1]}-${m[2].padStart(2, '0')}`;
-    const adCost = toNum(r['利用金額'] || r['広告費'] || r['実績額'] || r['消化金額'] || 0);
+    const adCost = _adCostOf(r);   // 【v1.1072】利用金額（配信実績）にも対応（§458）
     const adRevenue = toNum(r['売上金額'] || r['売上金額（税込）'] || r['売上金額(税込)'] || r['広告経由売上'] || r['売上'] || 0);
     const adClicks = toNum(r['クリック数'] || r['クリック'] || 0);   // 【v218】CVR算出用
     const adOrders = toNum(r['注文数'] || 0);                      // 【v218】CVR算出用（注文個数ではなく注文数）
@@ -12137,7 +12150,7 @@ function parseAdDaily(rows) {
     if (!code) return;
     const date = normYmd(r['日付'] || r['date'] || '');
     if (!date) return;
-    const adCost = toNum(r['利用金額'] || r['広告費'] || r['実績額'] || r['消化金額'] || 0);
+    const adCost = _adCostOf(r);   // 【v1.1072】利用金額（配信実績）にも対応（§458）
     const adRevenue = toNum(r['売上金額'] || r['売上金額（税込）'] || r['売上金額(税込)'] || r['広告経由売上'] || r['売上'] || 0);
     const adClicks = toNum(r['クリック数'] || r['クリック'] || 0);
     const adOrders = toNum(r['注文数'] || 0);
