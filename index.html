@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1079 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1080 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -4730,6 +4730,26 @@ th[data-sort].sort-desc::after { content: '\25BC'; }       /* ▼ 降順 */
 .yt-fv3 .yt-c0 { font-size:12px; line-height:17px; }
 .yt-clb { font-weight:700; font-family:inherit; }
 .yt-nsh { color:#1d4ed8; font-weight:700; font-size:.88em; }   /* 【v1.0896】売上の構成比（総売上の青） */
+/* 【v1.1080】寄与度トップ20のカードを ADcheck のように読みやすく（本人「全-比較のページが ADcheck に比べて見づらい」・§466）
+   ① 数字の書体：等幅（DM Mono）→ 本文の書体＋数字の幅だけそろえる（tabular-nums）。字間が詰まってまとまって見える
+   ② 強弱：主の数字（金額・ROAS）14px 黒の極太／動かした幅・割合 12.5px 色の太字／下の段（伸び率・売上・％・広告費・PR費）11px 灰色の細字
+   ③ 親子マーク（✕×4）：緑の塗り → 白地に緑の線と字（小さく）。画像の上で目立ちすぎないように
+   ④ 費用0の札（塗りの「0」）→ 灰色の「0」（カードの中だけ。絞込の表はそのまま）
+   ⑤ カードの間 4px → 6px
+   ★段の高さ（18px／16px）は変えない＝左の段の名前（商品名・ROAS・…）とずれない */
+.yt-v1, .yt-v2, .yt-v3, .yt-gr, .yt-mym, .yt-mtv { font-family:inherit; font-variant-numeric:tabular-nums; letter-spacing:0; }
+.yt-v1 { font-size:14px; font-weight:800; color:#0f172a; }
+.yt-v2 { font-size:12.5px; font-weight:700; }
+.yt-tile .yt-v3 { font-size:11px; font-weight:500; color:#64748b; }
+.yt-tile .yt-v3 .yt-nsh { color:#64748b; font-weight:500; font-size:1em; margin-left:2px; }
+.yt-tile .yt-gr { font-size:11.5px; font-weight:600; }
+.yt-tile .yt-z { color:#cbd5e1; font-weight:600; }
+.yt-tile .yt-nm { font-size:11px; color:#475569; }
+.yt-imgbox .yt-oya { background:#fff; color:#16a34a; border:1.5px solid #16a34a; height:17px; font-size:10.5px; padding:0 4px 0 2px; box-shadow:0 0 0 1.5px #fff; }
+.yt-imgbox .yt-oya svg { width:11px; height:11px; stroke:#16a34a; }
+.yt-tiles { gap:6px; }
+.yt-mym { font-size:15px; font-weight:800; }
+.yt-mtv { font-weight:800; }
 /* 絞込（商品1つ・直近1年） */
 /* 【v1.0888】絞込（商品1つ・直近1年）の表を ADcheck の見た目（本人は ADcheck を 126% で見ている）に合わせて約1.25倍に（本人指定） */
 .yt-focusbar { position:sticky; top:0; left:0; z-index:6; display:flex; align-items:center; gap:12px; padding:5px 14px 5px 5px; margin-bottom:10px; background:#ecfdf5;
@@ -5307,7 +5327,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1079</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1080</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -23014,7 +23034,8 @@ function _ytTile(mt, x, i, parentSet, baseMap) {
     + '<div class="yt-v1">' + _ytValTxt(mt, x, false) + '</div>'
     + '<div class="yt-v2" style="color:' + mt.col + '">' + (mt.type === 'amt' ? x.share.toFixed(1) + '%' : _ytImpTxt(mt, x)) + '</div>'
     + ((mt.type === 'amt' && baseMap) ? _ytGrowthHtml(x.v, baseMap.get(code) || 0) : '')   // 【v1.0941】伸び率（上の段だけ）
-    + (mt.type === 'roas' ? '<div class="yt-v3">' + _ytYen(x.n || 0) + ' <span class="yt-nsh">' + (x.nShare || 0).toFixed(1) + '%</span></div>' + _ytCostsOf(mt).map(k => '<div class="yt-v3">' + _ytCostHtml(k, k === 'sp' ? x.cSp : x.cPr, false) + '</div>').join('') : '')   // 【v1.0892】売上 →【v1.0893】広告費・PR費を分けて
+    + (mt.type === 'roas' ? '<div class="yt-v3">' + _ytYen(x.n || 0) + ' <span class="yt-nsh">' + (x.nShare || 0).toFixed(1) + '%</span></div>' + _ytCostsOf(mt).map(k => { const cv = k === 'sp' ? x.cSp : x.cPr;
+        return '<div class="yt-v3" title="' + YT_COST[k].label + '">' + ((Math.round(cv || 0) > 0) ? _ytYen(cv) : '<span class="yt-z">0</span>') + '</div>'; }).join('') : '')   // 【v1.0892】売上 →【v1.0893】広告費・PR費を分けて →【v1.1080】灰色・0 は薄い「0」（§466）
     + '</div>';
 }
 // 【v1.0890】タイルの各行が何かを、指標の種類ごとに具体的に（旧：商品名／指標名／全体への影響 の繰り返し）
