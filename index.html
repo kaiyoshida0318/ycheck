@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1078 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1079 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2593,7 +2593,25 @@ tr.yc-chunk-ph td { padding: 0 !important; border: 0 !important; background: tra
   box-shadow: 0 6px 20px rgba(0,0,0,.18); pointer-events: none; }
 /* 【v1.1053】＋直近30日／＋確定30日 のボタン（§439。ADcheck の「ROASの列」と同じ形）。押すと ✓ に変わり色が付く */
 .xr-bar { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.xr-bar.pe-xr-above { display: flex; margin: -6px 0 8px; }   /* 【v1.1067】商品-調整：表のすぐ上に置く／【v1.1068】商品-日月別も */
+.xr-bar.pe-xr-above { display: flex; margin: -6px 0 8px; }
+/* 【v1.1079】表の「＋項目を追加」（ADcheck v1.1598 の仕様書 spec_xcols.md を移植・§465）：足した列の ✕・ドラッグで並べ替え・項目を選ぶ一覧 */
+.ix-x { margin-left: 6px; border: none; background: rgba(180,83,9,.12); color: #b45309; font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 4px; cursor: pointer; vertical-align: 1px; }
+.ix-x:hover { background: #b45309; color: #fff; }
+th.ix-drag { cursor: grab; user-select: none; }
+th.ix-drag:active { cursor: grabbing; }
+th.ix-dragging { opacity: .45; }
+th.ix-dropL { box-shadow: inset 3px 0 0 #ea580c !important; }
+th.ix-dropR { box-shadow: inset -3px 0 0 #ea580c !important; }
+.ix-pick { position: relative; margin-left: auto; }
+.ix-pbtn { font-size: 11.5px; font-weight: 700; padding: 4px 11px; border-radius: 7px; border: 1px solid #f59e0b; background: #fffbeb; color: #b45309; cursor: pointer; white-space: nowrap; font-family: inherit; }
+.ix-pbtn:hover { background: #fef3c7; }
+.ix-pop { display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 240px; max-height: 70vh; overflow-y: auto; padding: 8px 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface, #fff); box-shadow: 0 8px 24px rgba(0,0,0,.15); font-weight: 400; text-align: left; }
+.ix-pop.open { display: block; }
+.ix-g { font-size: 10px; font-weight: 700; color: var(--text3); padding: 6px 8px 2px; }
+.ix-it { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; font-size: 12px; color: var(--text); cursor: pointer; white-space: nowrap; }
+.ix-it:hover { background: #f3f4f6; }
+.ix-it input { width: 14px; height: 14px; cursor: pointer; accent-color: #d97706; }
+.ix-note { font-size: 10.5px; color: var(--text3); padding: 2px 8px 0 30px; white-space: normal; max-width: 260px; line-height: 1.35; }   /* 【v1.1067】商品-調整：表のすぐ上に置く／【v1.1068】商品-日月別も */
 .xr-bar-lbl { font-size: 0.78rem; font-weight: 700; color: var(--text3); }
 .xr-seg { display: inline-flex; gap: 3px; padding: 2px; border: 1px solid var(--border2); border-radius: 9px; background: var(--bg2); }
 .xr-btn { font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 7px; border: 0; background: transparent; color: var(--xt); cursor: pointer; white-space: nowrap; font-family: inherit; }
@@ -5289,7 +5307,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1078</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1079</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -5951,6 +5969,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
         </div>
         <div id="igSalesToggles" style="display:none;flex-wrap:wrap;gap:6px;margin:0 0 10px"></div>
         <div id="igChartWrap" style="position:relative;height:420px;margin:6px 0 14px"><canvas id="igCanvas"></canvas></div>
+        <div style="display:flex;align-items:center;margin:0 0 6px;position:relative;z-index:200"><span id="igXPickWrap" style="margin-left:auto"></span></div><!-- 【v1.1079】＋項目を追加（§465）。z-index:200＝表の見出し（sticky・z-index:100）より上に一覧を出す -->
         <div id="igTableWrap" style="border:1px solid var(--border);border-radius:8px"></div>
       </div>
     </div>
@@ -6187,6 +6206,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
         </div>
         <div id="zgSalesToggles" style="display:none;flex-wrap:wrap;gap:6px;margin:0 0 10px"></div>
         <div id="zgChartWrap" style="position:relative;height:420px;margin:6px 0 14px"><canvas id="zgCanvas"></canvas></div>
+        <div style="display:flex;align-items:center;margin:0 0 6px;position:relative;z-index:200"><span id="zgXPickWrap" style="margin-left:auto"></span></div><!-- 【v1.1079】＋項目を追加（§465）。z-index:200＝表の見出し（sticky・z-index:100）より上に一覧を出す -->
         <div id="zgTableWrap" style="border:1px solid var(--border);border-radius:8px"></div>
       </div>
     </div>
@@ -19748,6 +19768,97 @@ function ycCcDot(hex) { return '<span class="pe-th-dot" style="background:' + he
 const YC_CC_TH = 0.26, YC_CC_TD = 0.09;
 function ycCcTint(hex, a) { try { const n = parseInt(String(hex).slice(1), 16), m = v => Math.round(255 - (255 - v) * a); return 'rgb(' + m((n >> 16) & 255) + ',' + m((n >> 8) & 255) + ',' + m(n & 255) + ')'; } catch (e) { return ''; } }
 function ycCcText(hex) { try { const n = parseInt(String(hex).slice(1), 16), d = v => Math.round(v * 0.62); return 'rgb(' + d((n >> 16) & 255) + ',' + d((n >> 8) & 255) + ',' + d(n & 255) + ')'; } catch (e) { return ''; } }
+// ============================================================================
+// 【v1.1079】表の「＋項目を追加」（足した列・✕・ドラッグで並べ替え）（本人指定・§465）
+//   ADcheck v1.1598 の仕様書（spec_xcols.md・xcols_reference.js）を移植。関数名・見た目・動きは仕様書の「共通の部品（_xt…）」「ドラッグ（_ix…）」のまま。
+//   t（どの表か）：'graph'＝全-日月別グラフ（#zgTableWrap）／'item'＝商品-グラフ（#igTableWrap）。
+//   ★Ycheck との違い：
+//     ・Ycheck のこの2つの表は、プルダウン（指標）を変えても表の列は同じ（グラフだけ変わる）。
+//       だから足せる項目は「表に出ていない数字」（下の ZG_XCOLS／IG_XCOLS）。並びの覚えも表ごとに1つ（ページ＝'all'）。
+//     ・保存先は localStorage 'ycheck_xt_<t>_colorder'（中身は仕様書と同じ { ページ: [oid…] }）。足した列そのものは保存しない。
+//     ・ドラッグ中、ほかの表の見出しの上では落とす場所の線を出さない（仕様書の「注意」の改善）。
+//   消えるとき：そのタブ（全-日月別グラフ／商品-グラフ）を離れたとき・ページを開き直したとき（_xtOnLeave）。
+// ============================================================================
+let _ixDragId = null;
+let _ixDragXt = '';
+function _ixDragStart(ev, id){ _ixDragId = id; _ixDragXt = (ev.currentTarget && ev.currentTarget.getAttribute('data-xt')) || ''; try{ ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', id); }catch(e){} const th = ev.currentTarget; setTimeout(function(){ if (th) th.classList.add('ix-dragging'); }, 0); }
+function _ixDragEnd(ev){ _ixDragId = null; document.querySelectorAll('.ix-dragging,.ix-dropL,.ix-dropR').forEach(function(el){ el.classList.remove('ix-dragging','ix-dropL','ix-dropR'); }); }
+function _ixSide(ev, th){ const r = th.getBoundingClientRect(); return (ev.clientX < r.left + r.width / 2) ? 'L' : 'R'; }
+function _ixDragOver(ev, th){ if (!_ixDragId) return; if ((th.getAttribute('data-xt') || '') !== _ixDragXt) return;   /* ほかの表の上では線を出さない */
+  ev.preventDefault(); try{ ev.dataTransfer.dropEffect = 'move'; }catch(e){}
+  const sd = _ixSide(ev, th); document.querySelectorAll('.ix-dropL,.ix-dropR').forEach(function(el){ if (el !== th) el.classList.remove('ix-dropL','ix-dropR'); });
+  th.classList.toggle('ix-dropL', sd === 'L'); th.classList.toggle('ix-dropR', sd === 'R'); }
+function _ixDragLeave(ev, th){ if (!th.contains(ev.relatedTarget)) th.classList.remove('ix-dropL','ix-dropR'); }
+function _ixDrop(ev, th){ ev.preventDefault(); const id = _ixDragId; const tid = th.getAttribute('data-oid'); const sd = _ixSide(ev, th); const from = _ixDragXt; _ixDragEnd(ev); if (!id || !tid || id === tid) return;
+  const _t = th.getAttribute('data-xt') || ''; if (!_t || _t !== from) return;   /* ほかの表には落とせない */
+  const ids = Array.from(th.parentNode.querySelectorAll('th[data-oid]')).map(function(x){ return x.getAttribute('data-oid'); }).filter(function(x){ return x !== id; });
+  let i = ids.indexOf(tid); if (i < 0) return; if (sd === 'R') i++;
+  ids.splice(i, 0, id);
+  const _old = _xtOrdArr(_t);
+  const rest = _old.filter(function(x){ return ids.indexOf(x) < 0 && x !== id; });   /* 今は出ていない列の覚えも残す */
+  const _S = _xtS(_t); _S.order[_xtPage(_t)] = ids.concat(rest);
+  try{ localStorage.setItem('ycheck_xt_' + _t + '_colorder', JSON.stringify(_S.order)); }catch(e){}
+  _xtRender(_t); }
+const _XT = {};
+function _xtOrdLoad(t){ try{ const a = JSON.parse(localStorage.getItem('ycheck_xt_' + t + '_colorder') || '{}'); return (a && typeof a === 'object' && !Array.isArray(a)) ? a : {}; }catch(e){ return {}; } }
+function _xtS(t){ return _XT[t] || (_XT[t] = { sel: [], order: _xtOrdLoad(t), keep: false }); }
+function _xtPage(t){ return 'all'; }   /* Ycheck の2つの表は、プルダウンを変えても列が同じ → 並びは表ごとに1つ */
+function _xtOrdArr(t){ const O = _xtS(t).order, pg = _xtPage(t); return O[pg] || []; }
+function _xtRender(t){ try{ if (t === 'item') renderItemGraph(); else if (t === 'graph') renderGraphAll(); }catch(e){ console.warn('[Ycheck] _xtRender', e); } }
+function _xtPool(t){ return t === 'graph' ? ZG_XCOLS : (t === 'item' ? IG_XCOLS : []); }
+function _xtSet(t, k, on){ const S = _xtS(t); S.sel = S.sel.filter(x => x !== k); if (on) S.sel.push(k); S.keep = !!on || S.keep; _xtRender(t); }
+function _xtPop(ev, t){ if (ev) ev.stopPropagation(); const p = document.getElementById('xtPop_' + t); if (!p) return; p.classList.toggle('open'); _xtS(t).keep = p.classList.contains('open'); }
+function _xtPickHtml(t){ const S = _xtS(t), pool = _xtPool(t); const n = S.sel.filter(k => pool.some(c => c.k === k)).length;
+  let h = '<span class="ix-pick"><button type="button" class="ix-pbtn" onclick="_xtPop(event,\'' + t + '\')" title="表に項目を足す（決まった列はそのまま）">＋ 項目を追加' + (n ? '（' + n + '）' : '') + ' ▾</button><div id="xtPop_' + t + '" class="ix-pop' + (S.keep ? ' open' : '') + '" onclick="event.stopPropagation()">';
+  let g0 = ''; pool.forEach(c => { if (c.g !== g0){ h += '<div class="ix-g">' + escapeHtml(c.g) + '</div>'; g0 = c.g; } const on = S.sel.indexOf(c.k) >= 0;
+    h += '<label class="ix-it"' + (c.tip ? ' title="' + escapeHtml(c.tip) + '"' : '') + '><input type="checkbox"' + (on ? ' checked' : '') + ' data-k="' + escapeHtml(c.k) + '" onchange="_xtSet(\'' + t + '\',this.dataset.k,this.checked)">' + escapeHtml(c.label) + '</label>'; });
+  if (!pool.length) h += '<div class="ix-g">データを読み込むと選べます</div>';
+  return h + '</div></span>'; }
+function _xtOrder(t, items, idf){ const O = _xtOrdArr(t); if (!O.length) return items; const pos = id => { const i = O.indexOf(id); return i < 0 ? 1e6 : i; }; return items.map((c, i) => ({ c, i })).sort((a, b) => (pos(idf(a.c)) - pos(idf(b.c))) || (a.i - b.i)).map(o => o.c); }
+function _xtThAttrs(t, oid, isX){ return ' data-xt="' + t + '" data-oid="' + escapeHtml(oid) + '" ondragover="_ixDragOver(event,this)" ondragleave="_ixDragLeave(event,this)" ondrop="_ixDrop(event,this)"' + (isX ? ' draggable="true" class="ix-drag" ondragstart="_ixDragStart(event,this.dataset.oid)" ondragend="_ixDragEnd(event)"' : ''); }
+function _xtXBtn(t, k){ return '<button class="ix-x" data-k="' + escapeHtml(k) + '" onclick="event.stopPropagation();_xtSet(\'' + t + '\',this.dataset.k,false)" title="この列を消す">✕</button>'; }
+document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.ix-pick')) return; document.querySelectorAll('.ix-pop.open[id^="xtPop_"]').forEach(function(p){ p.classList.remove('open'); const t = p.id.slice(6); if (_XT[t]) _XT[t].keep = false; }); });
+// タブを離れたら足した列を消す（仕様書「消えるとき」）。switchToView とナビのクリックの2か所から呼ぶ
+function _xtOnLeave(prevView, nextView){ try{ if (prevView === nextView) return; [['graph','graph'],['itemgraph','item']].forEach(function(x){ const S = _XT[x[1]]; if (prevView === x[0] && S && (S.sel.length || S.keep)) { S.sel = []; S.keep = false; setTimeout(function(){ _xtRender(x[1]); }, 0); } }); }catch(e){} }
+// 足した列の見た目（仕様書と同じ）
+const XT_TH_STYLE = 'background:#fdecc8;box-shadow:inset 0 3px 0 #f59e0b;color:#92400e;';
+const XT_TD_BG = '#fff8ec';
+const XT_TH_TITLE = ' title="足した項目（見出しをつかんでドラッグすると場所を変えられる／✕で消す）"';
+// 数字の出し方（決まった列と同じ：0・空は「—」）
+function _xtFmt(v, unit, dec){
+  if (v == null || !isFinite(v) || v === 0) return '<span style="color:var(--text3)">—</span>';
+  return unit === 'y' ? Math.round(v).toLocaleString() : (unit === 'p' ? fmtPctBy(v, dec) : Math.round(v).toLocaleString());
+}
+// 全-日月別グラフに足せる項目（行＝_zenMonthlyRows／_zenDailyRowsFor の1行。全-月別データの列と同じ値）
+const ZG_XCOLS = [
+  { g:'効率', k:'prSalesRoas', label:'PR広告売上ROAS', unit:'p', dec:0, get:r => r.prSalesRoas, tip:'総売上 ÷（広告実績額＋PR実績額(7%超)）。PRが揃っていない期間は —' },
+  { g:'効率', k:'salesRoas',   label:'広告売上ROAS',   unit:'p', dec:0, get:r => r.salesRoas,   tip:'総売上 ÷ 広告実績額' },
+  { g:'効率', k:'prOnlyRoas',  label:'PR売上ROAS',     unit:'p', dec:0, get:r => r.prOnlyRoas,  tip:'総売上 ÷ PR実績額(7%超)' },
+  { g:'PRオプション', k:'prCost',    label:'PR実績額',          unit:'y', get:r => r.prCost },
+  { g:'PRオプション', k:'prOver',    label:'PR実績額(7%超)',    unit:'y', get:r => r.prOver },
+  { g:'PRオプション', k:'prBase',    label:'PR実績額(7%相当)',  unit:'y', get:r => r.prBase },
+  { g:'PRオプション', k:'prSales',   label:'PRレポート売上',    unit:'y', get:r => r.prSales },
+  { g:'PRオプション', k:'prRatio',   label:'PR費用率',          unit:'p', get:r => r.prRatio, tip:'PR実績額 ÷ PRレポート売上' },
+  { g:'PRオプション', k:'prImpr',    label:'PR表示回数',        unit:'n', get:r => r.prImpr },
+  { g:'PRオプション', k:'prClick',   label:'PRクリック',        unit:'n', get:r => r.prClick },
+  { g:'PRオプション', k:'prCtr',     label:'PR CTR',            unit:'p', dec:2, get:r => r.prCtr },
+  { g:'PRオプション', k:'prEffRate', label:'実効料率(税抜)',    unit:'p', get:r => r.prEffRate },
+  { g:'PRオプション', k:'prSetRate', label:'設定料率(加重平均)', unit:'p', get:r => r.prSetRate },
+  { g:'広告', k:'adClicks', label:'広告クリック', unit:'n', get:r => r.adClicks },
+  { g:'広告', k:'adCpc',    label:'広告CPC',      unit:'y', get:r => (r.adClicks > 0 ? r.spend / r.adClicks : 0), tip:'広告実績額 ÷ 広告クリック' },
+];
+// 商品-グラフに足せる項目（it＝{rev,orders,qty}、ad＝{c,r,cl,or}、ex＝{imp, prOver}。親子はまとめた値）
+const IG_XCOLS = [
+  { g:'効率', k:'prSalesRoas', label:'PR広告売上ROAS', unit:'p', dec:0, get:(it, ad, ex) => { const d = (ad.c || 0) + (ex.prOver || 0); return d > 0 ? (it.rev || 0) / d * 100 : null; }, tip:'総売上 ÷（広告実績額＋PR実績額(7%超・推定)）。商品-基本データと同じ式' },
+  { g:'効率', k:'salesRoas',   label:'広告売上ROAS',   unit:'p', dec:0, get:(it, ad) => (ad.c > 0 ? (it.rev || 0) / ad.c * 100 : null), tip:'総売上 ÷ 広告実績額' },
+  { g:'PRオプション', k:'prOver', label:'PR実績額(7%超・推定)', unit:'y', get:(it, ad, ex) => ex.prOver, tip:'その月（日）の PRオプ料率で推定（商品ごとに出してから足す）' },
+  { g:'広告', k:'adImp',   label:'表示回数',     unit:'n', get:(it, ad, ex) => ex.imp, tip:'広告詳細（item-reach）の表示回数。表示回数の無い日（v1.0910 までに取り込んだ日）がある月は —' },
+  { g:'広告', k:'adCtr',   label:'CTR',          unit:'p', dec:2, get:(it, ad, ex) => (ex.imp > 0 ? (ad.cl || 0) / ex.imp * 100 : null), tip:'広告クリック ÷ 表示回数' },
+  { g:'広告', k:'adClicks', label:'広告クリック', unit:'n', get:(it, ad) => ad.cl },
+  { g:'広告', k:'adCpc',   label:'広告CPC',      unit:'y', get:(it, ad) => (ad.cl > 0 ? ad.c / ad.cl : null), tip:'広告実績額 ÷ 広告クリック' },
+  { g:'売上', k:'orders',  label:'注文件数',     unit:'n', get:(it) => it.orders, tip:'商品分析の注文数（広告以外も含む）' },
+  { g:'売上', k:'adShare', label:'広告売上比率', unit:'p', get:(it, ad) => (it.rev > 0 ? (ad.r || 0) / it.rev * 100 : null), tip:'広告売上 ÷ 総売上' },
+];
 // 【v1.1002】グラフの色をそろえた（本人指定）：総売上＝青／SEO売上＝紫／広告売上＝オレンジ／広告実績額＝赤。
 //   全-月別グラフ・商品-グラフ（_ZG_METRICS／_IG_METRICS／_SALES_SERIES）と商品モーダルのグラフ（商品-日月別・商品-調整）で同じ色。
 //   ★赤・紫が実績額・SEO売上に入ったので、かぶる 広告ROAS（赤→緑 #10b981＝商品モーダルの広告ROASの線と同じ）・CVR（紫→藍 #4f46e5）・送り込み売上（紫→ティール #0d9488）を変えた。
@@ -19897,13 +20008,19 @@ function renderGraphAll() {
       }
     });
   }
-  const cols = _ZG_TABLE_COLS;
+  // 【v1.1079】決まった列＋「＋項目を追加」で足した列（§465）。並びはドラッグで決めた順（_xtOrder）
+  let cols = _ZG_TABLE_COLS.map(c => Object.assign({}, c, { oid: 'f:' + c.label, get: r => r[c.key] }));
+  _xtS('graph').sel.forEach(k => { const d = ZG_XCOLS.find(x => x.k === k); if (!d || cols.some(c => c.label === d.label)) return;   /* 同じ名前の列は足さない */
+    cols.push({ label: d.label, unit: d.unit, dec: d.dec, bg: XT_TD_BG, xk: k, oid: 'x:' + k, get: d.get }); });
+  cols = _xtOrder('graph', cols, c => c.oid);
+  { const _pw = document.getElementById('zgXPickWrap'); if (_pw) _pw.innerHTML = _xtPickHtml('graph'); }
   const th = '<th style="padding:9px 12px;text-align:right;position:sticky;top:0;background:var(--bg3);border-bottom:2px solid var(--border);font-size:0.82rem;color:var(--text3);white-space:nowrap">' + (_dayMode ? '日' : '月') + '</th>'
-    + cols.map(c => '<th style="padding:9px 12px;text-align:right;position:sticky;top:0;background:' + c.hbg + ';border-bottom:2px solid var(--border);font-size:0.82rem;font-weight:700;color:var(--text2);white-space:nowrap">' + c.label + '</th>').join('');
+    + cols.map(c => '<th style="padding:9px 12px;text-align:right;position:sticky;top:0;background:' + (c.hbg || '') + ';border-bottom:2px solid var(--border);font-size:0.82rem;font-weight:700;color:var(--text2);white-space:nowrap;' + (c.xk ? XT_TH_STYLE : '') + '"'
+      + _xtThAttrs('graph', c.oid, !!c.xk) + (c.xk ? XT_TH_TITLE : '') + '>' + escapeHtml(c.label) + (c.xk ? _xtXBtn('graph', c.xk) : '') + '</th>').join('');
   const body = rows.slice().reverse().map(r => {
     const tds = cols.map(c => {
-      const v = r[c.key];
-      const disp = (!v || v === 0) ? '<span style="color:var(--text3)">—</span>' : (c.unit === 'y' ? Math.round(v).toLocaleString() : (c.unit === 'p' ? fmtPctBy(v, c.dec) : Math.round(v).toLocaleString()));   /* 【v1.0794】 */
+      const v = c.get(r);
+      const disp = _xtFmt(v, c.unit, c.dec);   /* 【v1.0794】【v1.1079】 */
       return '<td style="padding:7px 12px;text-align:right;font-family:\'DM Mono\',ui-monospace,monospace;font-size:0.9rem;background:' + c.bg + ';border-bottom:1px solid var(--border);white-space:nowrap">' + disp + '</td>';
     }).join('');
     return '<tr><td style="padding:7px 12px;text-align:right;font-weight:700;font-size:0.85rem;color:var(--accent);font-family:\'DM Mono\',ui-monospace,monospace;background:var(--bg3);border-bottom:1px solid var(--border);white-space:nowrap">' + r.label + monthDayBadgeHtml(r.month) + '</td>' + tds + '</tr>';   /* 【v1.0849】 */
@@ -23414,21 +23531,41 @@ function renderItemGraph() {
   }
 
   // 明細テーブル（全指標 × 月／新しい順）＋ 右端に送り込み売上（子商品分）
-  const cols = _IG_TABLE_COLS;
+  // 【v1.1079】決まった列（送り込み売上も決まった列）＋「＋項目を追加」で足した列（§465）。並びはドラッグで決めた順（_xtOrder）
   const _SOI_HBG = '#ece0fb', _SOI_BG = '#f7f1fe', _SOI_BD = '2px solid #c4b5fd';
+  let cols = _IG_TABLE_COLS.map(c => Object.assign({}, c, { oid: 'f:' + c.label, get: (it, ad) => c.calc(it, ad) }))
+    .concat([{ label: '送り込み売上', unit: 'y', hbg: _SOI_HBG, bg: _SOI_BG, bl: _SOI_BD, hcol: '#7c3aed', oid: 'f:送り込み売上', get: (it, ad, ex, m) => (childMap[m] || {}).rev || 0 }]);
+  const _igXs = _xtS('item').sel;
+  _igXs.forEach(k => { const d = IG_XCOLS.find(x => x.k === k); if (!d || cols.some(c => c.label === d.label)) return;   /* 同じ名前の列は足さない */
+    cols.push({ label: d.label, unit: d.unit, dec: d.dec, bg: XT_TD_BG, xk: k, oid: 'x:' + k, get: d.get }); });
+  cols = _xtOrder('item', cols, c => c.oid);
+  { const _pw = document.getElementById('igXPickWrap'); if (_pw) _pw.innerHTML = _xtPickHtml('item'); }
+  // 足した列に要る数字（表示回数・PR実績額(7%超・推定)）は、足しているときだけ作る（ex[m]＝{imp, prOver}）
+  const _igEx = {};
+  if (_igXs.some(k => k === 'adImp' || k === 'adCtr')) {
+    const _D = ensureDaily().ad || {};
+    const _days = _dayMode ? range.map(d => [d, d]) : Object.keys(_D).filter(d => isYmd(d) && range.indexOf(ymOf(d)) >= 0).map(d => [d, ymOf(d)]);
+    const _bad = {};
+    _days.forEach(([d, key]) => { const day = _D[d] || {}; members.forEach(code => { const a = day[code]; if (!a) return; const e = (_igEx[key] || (_igEx[key] = {}));
+      if (a.length < 5) { _bad[key] = true; return; } e.imp = (e.imp || 0) + (+a[4] || 0); }); });
+    Object.keys(_bad).forEach(key => { if (_igEx[key]) _igEx[key].imp = null; });   /* 表示回数の無い日（v1.0910 までに取り込んだ日）がある期間は出さない */
+  }
+  if (_igXs.some(k => k === 'prOver' || k === 'prSalesRoas')) {
+    const addOv = (key, code, rev, period) => { if (!(rev > 0)) return; const e = itemPrEstimateAt(code, rev, period); const o = (_igEx[key] || (_igEx[key] = {})); o.prOver = (o.prOver || 0) + (e ? Math.max(0, +e.over || 0) : 0); };
+    if (_dayMode) range.forEach(d => members.forEach(code => addOv(d, code, dayAgg(code, d).rev, d)));
+    else effMonthlyItemRows().forEach(i => { if (members.indexOf(i.code) >= 0 && range.indexOf(i.month) >= 0) addOv(i.month, i.code, i.revenue || 0, i.month); });
+  }
   const th = '<th style="padding:9px 12px;text-align:right;position:sticky;top:0;background:var(--bg3);border-bottom:2px solid var(--border);font-size:0.82rem;color:var(--text3);white-space:nowrap">' + (_dayMode ? '日' : '月') + '</th>'
-    + cols.map(c => '<th style="padding:9px 12px;text-align:right;position:sticky;top:0;background:' + c.hbg + ';border-bottom:2px solid var(--border);font-size:0.82rem;font-weight:700;color:var(--text2);white-space:nowrap">' + c.label + '</th>').join('')
-    + '<th style="padding:9px 12px;text-align:right;position:sticky;top:0;background:' + _SOI_HBG + ';border-bottom:2px solid var(--border);border-left:' + _SOI_BD + ';font-size:0.82rem;font-weight:700;color:#7c3aed;white-space:nowrap">送り込み売上</th>';
+    + cols.map(c => '<th style="padding:9px 12px;text-align:right;position:sticky;top:0;background:' + (c.hbg || '') + ';border-bottom:2px solid var(--border);' + (c.bl ? 'border-left:' + c.bl + ';' : '') + 'font-size:0.82rem;font-weight:700;color:' + (c.hcol || 'var(--text2)') + ';white-space:nowrap;' + (c.xk ? XT_TH_STYLE : '') + '"'
+      + _xtThAttrs('item', c.oid, !!c.xk) + (c.xk ? XT_TH_TITLE : '') + '>' + escapeHtml(c.label) + (c.xk ? _xtXBtn('item', c.xk) : '') + '</th>').join('');
   const body = range.slice().reverse().map(m => {
-    const it = itemMap[m] || {}, ad = adMap[m] || {};
+    const it = itemMap[m] || {}, ad = adMap[m] || {}, ex = _igEx[m] || {};
     const tds = cols.map(c => {
-      const v = c.calc(it, ad);
-      const disp = (!v || v === 0) ? '<span style="color:var(--text3)">—</span>' : (c.unit === 'y' ? Math.round(v).toLocaleString() : (c.unit === 'p' ? fmtPctBy(v, c.dec) : Math.round(v).toLocaleString()));   /* 【v1.0794】 */
-      return '<td style="padding:7px 12px;text-align:right;font-family:\'DM Mono\',ui-monospace,monospace;font-size:0.9rem;background:' + c.bg + ';border-bottom:1px solid var(--border);white-space:nowrap">' + disp + '</td>';
+      const v = c.get(it, ad, ex, m);
+      const disp = _xtFmt(v, c.unit, c.dec);   /* 【v1.0794】【v1.0963】【v1.1079】 */
+      return '<td style="padding:7px 12px;text-align:right;font-family:\'DM Mono\',ui-monospace,monospace;font-size:0.9rem;background:' + c.bg + ';' + (c.bl ? 'border-left:' + c.bl + ';' : '') + 'border-bottom:1px solid var(--border);white-space:nowrap">' + disp + '</td>';
     }).join('');
-    const sv = (childMap[m] || {}).rev || 0;
-    const sdisp = (!sv || sv === 0) ? '<span style="color:var(--text3)">—</span>' : Math.round(sv).toLocaleString();   /* 【v1.0963】 */
-    const soiTd = '<td style="padding:7px 12px;text-align:right;font-family:\'DM Mono\',ui-monospace,monospace;font-size:0.9rem;background:' + _SOI_BG + ';border-left:' + _SOI_BD + ';border-bottom:1px solid var(--border);white-space:nowrap">' + sdisp + '</td>';
+    const soiTd = '';   /* 【v1.1079】送り込み売上は cols の中（決まった列の1つ）に入れた */
     return '<tr><td style="padding:7px 12px;text-align:right;font-weight:700;font-size:0.85rem;color:var(--accent);font-family:\'DM Mono\',ui-monospace,monospace;background:var(--bg3);border-bottom:1px solid var(--border);white-space:nowrap">' + m.replace('-', '/') + monthDayBadgeHtml(m) + '</td>' + tds + soiTd + '</tr>';   /* 【v1.0849】 */
   }).join('');
   tableWrap.innerHTML = '<table style="border-collapse:collapse;width:100%;font-size:0.9rem">\n<thead><tr>' + th + '</tr></thead><tbody>' + body + '</tbody></table>';
@@ -25115,6 +25252,7 @@ $$('.nav-tab').forEach(item => {
         if (_zdGrain === 'day' && !_zdDayYm) { const ms = [...dailyMonths()].sort(); _zdDayYm = ms.length ? ms[ms.length - 1] : ''; }
       }
     }
+    _xtOnLeave(state.currentView, view);   // 【v1.1079】「＋項目を追加」で足した列は、そのタブを離れたら消す（§465）
     state.currentView = view;
     // 【v239/v1.0666】調整ビューに入るたび、絞り込みを「全体」に戻す（旧: 修正あり）
     if (view === 'ad-tune' || view === 'pro-tune') tuneGroup = 'all';
@@ -25432,6 +25570,7 @@ function switchToView(viewName) {
   if (tab) tab.classList.add('active');
   // 【v1.0889】★無いビュー（撤去した全-貢献度など）を開こうとしたら 商品-基本データ にする（古いリンク・保存値で落ちないように）
   if (!document.getElementById('view-' + viewName)) { viewName = 'basic'; _basicMode = 'plain'; }
+  _xtOnLeave(state.currentView, viewName);   // 【v1.1079】§465
   state.currentView = viewName;
   $$('.view').forEach(v => v.classList.remove('active'));
   $('#view-' + viewName).classList.add('active');
