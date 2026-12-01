@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1074 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1076 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5289,7 +5289,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1074</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1076</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -6241,7 +6241,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
             <!-- 【v1.1074】ROAS影響度 ＋15（押し上げた上位）／−15（押し下げた上位）／±15（上げ下げ両方・§457）。
                  v1.1073 の ROAS上位15／ROAS下位15（ROAS の高い・低い順）を置き換えた（本人指定・§460） -->
             <span id="zdRoasImpGrp" style="display:inline-flex;align-items:center;gap:3px;margin-left:2px">
-              <span style="font-size:0.78rem;font-weight:700;color:var(--text2);white-space:nowrap;margin-right:1px">ROAS影響度</span>
+              <span style="font-size:0.78rem;font-weight:700;color:var(--text2);white-space:nowrap;margin-right:1px" title="PR広告売上ROAS（総売上÷(広告実績額＋PR実績額(7%超・推定))）で見た、店全体への影響度">PR広告売上ROAS影響度</span>   <!-- 【v1.1076】§462 -->
               <button type="button" id="zdTopRoasUpOn" onclick="_zdToggleTop('roasUp')">＋15</button>
               <button type="button" id="zdTopRoasDownOn" onclick="_zdToggleTop('roasDown')">−15</button>
               <button type="button" id="zdTopRoasOn" onclick="_zdToggleTop('roas')">±15</button>
@@ -18524,10 +18524,11 @@ const ZD_TOP_DEFS = {
   adCost: { btn: 'zdTopAdCostOn', color: '#B45309', label: '広告実績額15', full: '広告実績額トップ15', title: '広告実績額トップ15商品', empty: '広告実績額のある商品' },
   // 【v1.1074】ROAS影響度 ＋15／−15（本人指定・§460）。§457 の影響度のうち、プラスだけ／マイナスだけを大きい順に15。
   //   v1.1073 の ROAS上位15／ROAS下位15（ROAS の高い・低い順）は置き換えた。
-  roasUp:   { btn: 'zdTopRoasUpOn',   color: '#1565C0', label: '＋15', full: '広告ROAS影響度 ＋15（店のROASを押し上げた商品・大きい順）', title: '広告ROAS影響度（押し上げ）トップ15商品', empty: '店の広告ROASを押し上げた商品', impact: true, sign: 1 },
-  roasDown: { btn: 'zdTopRoasDownOn', color: '#BE123C', label: '−15', full: '広告ROAS影響度 −15（店のROASを押し下げた商品・大きい順）', title: '広告ROAS影響度（押し下げ）トップ15商品', empty: '店の広告ROASを押し下げた商品', impact: true, sign: -1 },
+  // 【v1.1076】★ROAS は PR広告売上ROAS（総売上÷(広告実績額＋PR実績額(7%超・推定))）で見る（本人指定・§462）
+  roasUp:   { btn: 'zdTopRoasUpOn',   color: '#1565C0', label: '＋15', full: 'PR広告売上ROAS影響度 ＋15（店のPR広告売上ROASを押し上げた商品・大きい順）', title: 'PR広告売上ROAS影響度（押し上げ）トップ15商品', empty: '店のPR広告売上ROASを押し上げた商品', impact: true, sign: 1 },
+  roasDown: { btn: 'zdTopRoasDownOn', color: '#BE123C', label: '−15', full: 'PR広告売上ROAS影響度 −15（店のPR広告売上ROASを押し下げた商品・大きい順）', title: 'PR広告売上ROAS影響度（押し下げ）トップ15商品', empty: '店のPR広告売上ROASを押し下げた商品', impact: true, sign: -1 },
   // 【v1.1071】広告ROASトップ15 → 広告ROAS影響度トップ15（本人指定・§457）。上げた商品も下げた商品も、影響の大きさ（絶対値）の順。
-  roas:   { btn: 'zdTopRoasOn',   color: '#4338CA', label: '±15', full: '広告ROAS影響度 ±15（上げ下げ両方・影響の大きい順）', title: '広告ROAS影響度トップ15商品', empty: '前月と比べられる広告データ', impact: true },   /* 【v1.1073】色 紫→藍（ROAS上位15と分ける） */
+  roas:   { btn: 'zdTopRoasOn',   color: '#4338CA', label: '±15', full: 'PR広告売上ROAS影響度 ±15（上げ下げ両方・影響の大きい順）', title: 'PR広告売上ROAS影響度トップ15商品', empty: '前月と比べられるデータ', impact: true },   /* 【v1.1073】色 紫→藍（ROAS上位15と分ける） */
 };
 const ZD_TOP_ORDER = ['adRev', 'adCost', 'roasUp', 'roasDown', 'roas'];   // 【v1.1073/v1.1074】ボタンの並び＝帯の並び
 const _zdTopShow = { adRev: false, adCost: false, roasUp: false, roasDown: false, roas: false };
@@ -18535,7 +18536,15 @@ function _zdSetTopShowUI() {
   ZD_TOP_ORDER.forEach(function (k) { const d = ZD_TOP_DEFS[k]; const b = document.getElementById(d.btn); _tgPaint(b, null, !!_zdTopShow[k], d.color, d.label, true);
     if (b) b.title = (d.full || d.label) + '：' + (_zdTopShow[k] ? '表示中（押すと消す）' : '表示しない（押すと出す）'); });   // 【v1.1073】マウスを乗せると正式名
 }
-function _zdToggleTop(k) { if (!(k in _zdTopShow)) return; _zdTopShow[k] = !_zdTopShow[k]; _zdSetTopShowUI(); renderGraphData(); }
+// 【v1.1075】ROAS影響度の3つ（＋15／−15／±15）は1つだけ選べる。別のを押すと前のは消える（本人指定・§461）。ほかのトップ15は今までどおり同時に出せる
+const ZD_TOP_ONE_OF = ['roasUp', 'roasDown', 'roas'];
+function _zdToggleTop(k) {
+  if (!(k in _zdTopShow)) return;
+  const on = !_zdTopShow[k];
+  if (on && ZD_TOP_ONE_OF.indexOf(k) >= 0) ZD_TOP_ONE_OF.forEach(function (x) { _zdTopShow[x] = false; });
+  _zdTopShow[k] = on;
+  _zdSetTopShowUI(); renderGraphData();
+}
 window._zdToggleTop = _zdToggleTop;
 // 代表コードごとの {ym:{rep:{cost, rev}}}（月別＝buildFullAggregate／月途中＝日別の1〜N日）
 function _zdAdFamByMonth(cutN) {
@@ -18556,7 +18565,33 @@ function _zdAdFamByMonth(cutN) {
   }
   return fam;
 }
-// 【v1.1071】広告ROAS影響度（§457）
+// 【v1.1076】PR広告売上ROAS 用：代表コードごとの {ym:{rep:{rev:総売上, ad:広告実績額, over:PR実績額(7%超・推定), cost:ad+over}}}（本人指定・§462）
+//   PR広告売上ROAS ＝ 総売上 ÷（広告実績額 ＋ PR実績額(7%超・推定)）× 100。商品-基本データの「PR広告売上ROAS」と同じ式。
+//   ・PR実績額(7%超)は【商品ごとに】その月（月途中は その日）の PRオプ料率で推定してから足す（itemPrEstimateAt・§452。親の料率を合計に掛けない）。
+//   ・料率が分からない商品は 7%超ぶん 0。月別＝buildFullAggregate、月途中（1〜N日）＝日別の 1〜N日。
+//   ・広告もPRも費用0で売上だけある商品（SEOだけで売れた）も入る（店の PR広告売上ROAS は総売上で割るので、その売上も効く）。
+function _zdPrFamByMonth(cutN) {
+  const fam = {};
+  const add = function (ym, code, rev, ad, period) {
+    const rep = ((state.productMeta[code] || {}).repCode || '').trim() || code;
+    const mm = fam[ym] || (fam[ym] = {}); const o = mm[rep] || (mm[rep] = { rev: 0, ad: 0, over: 0, cost: 0 });
+    let ov = 0;
+    if (rev > 0) { const e = itemPrEstimateAt(code, rev, period); if (e) ov = Math.max(0, +e.over || 0); }
+    o.rev += rev; o.ad += ad; o.over += ov; o.cost += ad + ov;
+  };
+  if (cutN > 0) {
+    const D = ensureDaily(), days = new Set();
+    ['item', 'ad'].forEach(function (k) { Object.keys(D[k] || {}).forEach(function (d) { if (isYmd(d) && +d.slice(8, 10) <= cutN) days.add(d); }); });
+    days.forEach(function (d) {
+      const it = dailyItemOf(d), ad = dailyAdOf(d), codes = new Set(Object.keys(it).concat(Object.keys(ad)));
+      codes.forEach(function (c) { add(ymOf(d), c, +((it[c] || {}).revenue) || 0, +((ad[c] || {}).adCost) || 0, d); });
+    });
+  } else {
+    (buildFullAggregate() || []).forEach(function (r) { if (r.month) add(r.month, r.code, +r.rev || 0, +r.adCost || 0, r.month); });
+  }
+  return fam;
+}
+// 【v1.1071】広告ROAS影響度（§457）　【v1.1076】★いまは PR広告売上ROAS で計算する（fam＝_zdPrFamByMonth・§462）
 //   店の広告ROAS（商品別の合計：R＝Σ広告売上÷Σ広告実績額）が前月→今月で動いた幅を、商品ごとに分ける。
 //     商品 i の影響度（pt）＝（Δ広告売上_i − R前月 × Δ広告実績額_i）÷ Σ広告実績額_今月 × 100
 //   ・全商品の影響度を足すと「R今月 − R前月」にぴったり一致する（足し算で分けられる式）。
@@ -18696,18 +18731,19 @@ function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
       // 【v1.1071】影響度：数字＝店の広告ROASへの影響（pt。青＝押し上げ／赤＝押し下げ）、下の段＝その商品の広告ROAS 前月→今月
       let _numTxt=fY(x.seo)+(_d.pct?'%':''), _tipX='';
       if(_imp){
+        // 【v1.1076】上＝その商品の今月の PR広告売上ROAS（色は商品-基本データと同じ PR_SALES_ROAS_TH）、下＝店の PR広告売上ROAS への影響（pt）（本人指定・§462）
         const dt=_impDet[x.code]||{cost0:0,rev0:0,cost1:0,rev1:0};
-        const rs=function(rev,cost){return cost>0?fY(rev/cost*100)+'%':'—';};
+        const rs=function(rev,cost){return cost>0?fY(rev/cost*100)+'%':'費用なし';};
         const av=Math.abs(x.seo);
-        _numTxt=(x.seo>0?'+':'−')+(av<10?av.toFixed(1):fY(av))+'pt';
-        cs={ col:(x.seo>0?'#1565C0':'#A32D2D'), tag:'' };
+        const ptTxt=(x.seo>0?'+':'−')+(av<10?av.toFixed(1):fY(av))+'pt';
         const r0=rs(dt.rev0,dt.cost0), r1=rs(dt.rev1,dt.cost1);
-        tagHtml='<div style="font-size:11px;font-weight:600;color:var(--text2);line-height:1.15;margin-top:2px;white-space:nowrap">'
-          +(dt.cost0>0?r0:'新')+'→'+(dt.cost1>0?r1:'広告なし')+'</div>';
-        _tipX='\n店の広告ROASへの影響：'+_numTxt
-          +'\n広告ROAS：'+r0+' → '+r1
-          +'\n広告売上：'+fY(dt.rev0)+' → '+fY(dt.rev1)
-          +'\n広告実績額：'+fY(dt.cost0)+' → '+fY(dt.cost1);
+        if(dt.cost1>0){ const v1=dt.rev1/dt.cost1*100; _numTxt=fY(v1)+'%'; cs={ col:(v1>0?SALES_ROAS_COLORS[salesRoasCat(v1, PR_SALES_ROAS_TH)]:SALES_ROAS_COLORS.r), tag:'' }; }
+        else { _numTxt='費用なし'; cs={ col:'#64748b', tag:'' }; }   // 広告もPRも費用0（売上だけ）
+        tagHtml='<div style="font-family:\'DM Mono\',ui-monospace,monospace;font-size:12px;font-weight:700;color:'+(x.seo>0?'#1565C0':'#A32D2D')+';line-height:1.1;margin-top:2px;white-space:nowrap">'+ptTxt+'</div>';
+        _tipX='\n店のPR広告売上ROASへの影響：'+ptTxt
+          +'\nPR広告売上ROAS：'+(dt.cost0>0||dt.rev0>0?r0:'前月なし')+' → '+r1
+          +'\n総売上：'+fY(dt.rev0)+' → '+fY(dt.rev1)
+          +'\n広告実績額＋PR実績額(7%超・推定)：'+fY(dt.cost0)+' → '+fY(dt.cost1);
       }
       const _isParent=!!(parentSet && parentSet.has(x.code));
       // 【v1.0521】案A(スクリム)：写真の上端に薄い暗がりを敷き、その上に順位・親アイコンを置いて常にくっきり見せる。高さは不変。
@@ -18729,13 +18765,13 @@ function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
       +(_d.note?'<span style="font-weight:400;color:var(--text3)">（'+_d.note+'）</span>　':'')
       +(_imp
         // 【v1.1071】影響度の凡例：店の広告ROAS 前月→今月 と、数字の意味
-        ? '<span style="font-weight:400;color:var(--text3)">店の広告ROAS（商品別の合計）'
+        ? '<span style="font-weight:400;color:var(--text3)">店のPR広告売上ROAS（商品別の合計・推定）'
           +'<b style="color:var(--text)">'+fY(_impTot.r0)+'%→'+fY(_impTot.r1)+'%</b>'
           +'（<b style="color:'+(_impTot.r1>=_impTot.r0?'#1565C0':'#A32D2D')+'">'+(_impTot.r1>=_impTot.r0?'+':'−')+fY(Math.abs(_impTot.r1-_impTot.r0))+'pt</b>・前月 '+_impTot.prevYm.replace('-','/')+' と比べて）を商品ごとに分けたもの。'
-          +(_d.sign>0 ? '数字＝その商品の分（<span style="color:#1565C0;font-weight:700">＋押し上げ</span>だけを大きい順）。'
-            : _d.sign<0 ? '数字＝その商品の分（<span style="color:#A32D2D;font-weight:700">−押し下げ</span>だけを大きい順）。'
-            : '数字＝その商品の分：<span style="color:#1565C0;font-weight:700">＋押し上げ</span> <span style="color:#A32D2D;font-weight:700">−押し下げ</span>（大きい順）。')   /* 【v1.1074】§460 */
-          +'下の段＝その商品の広告ROAS 前月→今月'
+          +'上＝その商品の今月のPR広告売上ROAS、下＝店への影響（pt）：'   /* 【v1.1076】§462 */
+          +(_d.sign>0 ? '<span style="color:#1565C0;font-weight:700">＋押し上げ</span>だけを大きい順'
+            : _d.sign<0 ? '<span style="color:#A32D2D;font-weight:700">−押し下げ</span>だけを大きい順'
+            : '<span style="color:#1565C0;font-weight:700">＋押し上げ</span> <span style="color:#A32D2D;font-weight:700">−押し下げ</span>（大きい順）')
           +'</span>'
         : '<span style="font-weight:400;color:var(--text3)">（数字の色＝前月比：'
       +'<span style="color:#1565C0;font-weight:700">+20%↑</span> <span style="color:#2E7D32;font-weight:700">+10%↑</span> '
@@ -19169,7 +19205,9 @@ function renderGraphData() {
   // 【v1.1048】広告のトップ15（月別のときだけ・SEO と同じ条件）
   const _topKeys = (!_dayMode && !_cohort) ? ZD_TOP_ORDER.filter(function (k) { return _zdTopShow[k]; }) : [];
   const _topFam = _topKeys.length ? _zdAdFamByMonth(_cutOn ? _cutN : 0) : null;
-  const _topMaps = {}; _topKeys.forEach(function (k) { _topMaps[k] = _zdTopByMonth(k, _topFam); });
+  // 【v1.1076】ROAS影響度（＋15／−15／±15）は PR広告売上ROAS で計算する（総売上・広告＋PR(7%超)）。広告売上15・広告実績額15 は今までどおり広告だけ（§462）
+  let _prFam = null;
+  const _topMaps = {}; _topKeys.forEach(function (k) { _topMaps[k] = _zdTopByMonth(k, (ZD_TOP_ONE_OF.indexOf(k) >= 0) ? (_prFam || (_prFam = _zdPrFamByMonth(_cutOn ? _cutN : 0))) : _topFam); });
   const _topParentSet = _topKeys.length ? (_seoParentSet || _zdSeoParentSet()) : null;
   const _zdCols = zdCols();                     // 【v1.0547】検算列の表示/非表示を反映した列リスト
   _zdSetVerifyUI();
