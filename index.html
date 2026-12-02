@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1082 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1083 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -4750,6 +4750,10 @@ th[data-sort].sort-desc::after { content: '\25BC'; }       /* ▼ 降順 */
 .yt-cpy { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; padding:0; border:none; border-radius:4px; background:transparent; color:#94a3b8; cursor:pointer; }
 .yt-cpy:hover { background:#e2e8f0; color:#334155; }
 .yt-cpy.done { color:#16a34a; }
+/* 【v1.1083】画像に乗せたときの操作の説明（すぐ出る・色付き・§469） */
+.yt-tip { position:fixed; z-index:3000; pointer-events:none; background:#1d4ed8; color:#fff; font-size:12px; font-weight:600; line-height:1.65; padding:6px 11px; border-radius:8px; box-shadow:0 6px 18px rgba(29,78,216,.35); white-space:nowrap; display:none; }
+.yt-tip b { color:#fde68a; font-weight:800; }
+.yt-imgbox { cursor:pointer; }
 .yt-imgbox .yt-oya { background:#fff; color:#16a34a; border:1.5px solid #16a34a; height:17px; font-size:10.5px; padding:0 4px 0 2px; box-shadow:0 0 0 1.5px #fff; }
 .yt-imgbox .yt-oya svg { width:11px; height:11px; stroke:#16a34a; }
 .yt-tiles { gap:6px; }
@@ -5332,7 +5336,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1082</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1083</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -23034,7 +23038,8 @@ const YT_CHECK_SVG = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none
 function _ytTile(mt, x, i, parentSet, baseMap) {
   const code = x.code, name = _ytName(code), img = _ytImg(code), ec = escapeHtml(code), focused = (_ytFocus === code);
   const imgEl = img ? '<img loading="lazy" src="' + escapeHtml(img) + '" onerror="_ytImgErr(this)" class="yt-img">' : '<div class="yt-noimg">画像</div>';
-  return '<div class="yt-tile" data-code="' + ec + '" title="' + escapeHtml(name + '（' + code + '）') + '&#10;クリック：選択枠に入れる・もう一度で外す／ダブルクリック：商品-グラフ">'
+  // 【v1.1083】カードの title（商品名・操作の説明）をやめた。操作の説明は画像に乗せたとき色付きの吹き出しですぐ出す（_ytTip・§469）。商品名は商品コードに乗せると出る
+  return '<div class="yt-tile" data-code="' + ec + '">'
     + '<div class="yt-imgbox">' + imgEl
     +   '<div class="yt-rank" style="background:' + (i < 3 ? mt.col : '#94a3b8') + '">' + (i + 1) + '</div>'
     +   (parentSet && parentSet.has(code) ? '<div class="yt-oya" title="' + escapeHtml('親子セット：' + parentSet.get(code).length + '商品の合算\n' + parentSet.get(code).join('\n')) + '">' + '<svg viewBox="0 0 20 20"><path d="M3 5 L7 5 L13 15 L17 15"/><path d="M3 15 L7 15 L13 5 L17 5"/></svg><span>×' + parentSet.get(code).length + '</span></div>' : '')
@@ -23181,8 +23186,44 @@ document.addEventListener('click', (e) => {
 document.addEventListener('dblclick', (e) => {
   if (e.target.closest && e.target.closest('#ytArea .yt-focus-btn, #ytArea .yt-cpy')) return;   // 【v1.1082】コピーを2回押しても商品-グラフへ飛ばない
   const t = e.target.closest && e.target.closest('#ytArea .yt-tile');
-  if (t) { try { _zdSeoOpenGraph(t.dataset.code); } catch (er) {} }
+  if (!t) return;
+  // 【v1.1083】商品画像のダブルクリック → 商品モーダルの「商品-調整」（マウスの戻るボタンで全-比較に戻る・本人指定・§469）
+  if (e.target.closest('#ytArea .yt-imgbox')) { _ytTipHide(); _ytOpenAdjModal(t.dataset.code); return; }
+  try { _zdSeoOpenGraph(t.dataset.code); } catch (er) {}   // 画像以外（数字など）は今までどおり 商品-グラフ
 });
+// 【v1.1083】商品モーダル（商品-調整）を開き、ブラウザの履歴を1つ積む → マウスの戻るボタン（＝ブラウザの戻る）でモーダルだけ閉じて全-比較に戻る（§469）
+//   ✕・Esc・保存して閉じる などで閉じたときは、積んだ履歴を1つ戻して消す（戻るを押しても前のページへ飛ばないように）
+let _ytModalHist = false;
+function _ytOpenAdjModal(code) {
+  if (!code) return;
+  openProductEditModal(code);
+  try { peSetTab('adj'); } catch (e) {}
+  try { if (!_ytModalHist) { history.pushState({ ycPeModal: code }, '', location.href); _ytModalHist = true; } } catch (e) { _ytModalHist = false; }
+}
+window.addEventListener('popstate', function () {
+  if (!_ytModalHist) return;
+  _ytModalHist = false;
+  try { if (productEditModal.classList.contains('open')) closeProductEditModal(); } catch (e) {}
+});
+// 【v1.1083】画像に乗せたら、操作の説明を色付きの吹き出しで【すぐ】出す（ブラウザの title は 0.5〜1秒待つため）。説明はクリック・ダブルクリックだけ（本人指定）
+let _ytTipEl = null;
+function _ytTipHide() { if (_ytTipEl) _ytTipEl.style.display = 'none'; }
+function _ytTipShow(ev) {
+  if (!_ytTipEl) { _ytTipEl = document.createElement('div'); _ytTipEl.className = 'yt-tip'; document.body.appendChild(_ytTipEl);
+    _ytTipEl.innerHTML = '<b>クリック</b>：選択枠に入れる（もう一度で外す）<br><b>ダブルクリック</b>：商品-調整を開く（マウスの戻るボタンで戻る）'; }
+  const el = _ytTipEl; el.style.display = 'block';
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let x = ev.clientX + 14, y = ev.clientY + 18;
+  if (x + w > window.innerWidth - 6) x = Math.max(6, ev.clientX - w - 10);
+  if (y + h > window.innerHeight - 6) y = Math.max(6, ev.clientY - h - 12);
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+}
+document.addEventListener('mousemove', (e) => {
+  const on = e.target.closest && e.target.closest('#ytArea .yt-imgbox') && !e.target.closest('#ytArea .yt-oya, #ytArea .yt-focus-btn');
+  if (on) _ytTipShow(e); else _ytTipHide();
+});
+document.addEventListener('mouseleave', _ytTipHide);
+document.addEventListener('scroll', _ytTipHide, true);
 document.addEventListener('mouseover', (e) => {
   const t = e.target.closest && e.target.closest('#ytArea .yt-tile');
   const code = t ? t.dataset.code : null;
@@ -29352,6 +29393,8 @@ function closeProductEditModal() {
   // ファイル入力をクリア（次回開いた時に同じファイルを再選択できるように）
   $('#peImageFile').value = '';
   peImageState = { customImage: null, imageDeleted: false };
+  // 【v1.1083】全-比較の画像ダブルクリックで開いたときに積んだ履歴を、✕・Esc などで閉じたら1つ戻して消す（§469）
+  try { if (typeof _ytModalHist !== 'undefined' && _ytModalHist) { _ytModalHist = false; history.back(); } } catch (e) {}
 }
 
 // 【v154】トースト通知。右下にスライドイン→2秒後フェードアウト→DOMから除去。
