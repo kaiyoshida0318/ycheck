@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1083 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1084 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -4750,9 +4750,12 @@ th[data-sort].sort-desc::after { content: '\25BC'; }       /* ▼ 降順 */
 .yt-cpy { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; padding:0; border:none; border-radius:4px; background:transparent; color:#94a3b8; cursor:pointer; }
 .yt-cpy:hover { background:#e2e8f0; color:#334155; }
 .yt-cpy.done { color:#16a34a; }
-/* 【v1.1083】画像に乗せたときの操作の説明（すぐ出る・色付き・§469） */
-.yt-tip { position:fixed; z-index:3000; pointer-events:none; background:#1d4ed8; color:#fff; font-size:12px; font-weight:600; line-height:1.65; padding:6px 11px; border-radius:8px; box-shadow:0 6px 18px rgba(29,78,216,.35); white-space:nowrap; display:none; }
+/* 【v1.1083】画像に乗せたときの操作の説明（すぐ出る・§469）
+   【v1.1084】マウスについて動かない：画像の真上（順位の丸の1行上）に固定。グレーの背景・下向きの小さな三角で画像を指す（本人指定・§470） */
+.yt-tip { position:fixed; z-index:3000; pointer-events:none; background:#475569; color:#fff; font-size:12px; font-weight:600; line-height:1.65; padding:5px 11px; border-radius:7px; box-shadow:0 4px 14px rgba(15,23,42,.28); white-space:nowrap; display:none; }
 .yt-tip b { color:#fde68a; font-weight:800; }
+.yt-tip::after { content:''; position:absolute; left:var(--yt-tip-ax, 50%); bottom:-5px; margin-left:-5px; border:5px solid transparent; border-bottom:0; border-top-color:#475569; }
+.yt-tip.below::after { bottom:auto; top:-5px; border-top:0; border-bottom:5px solid #475569; }
 .yt-imgbox { cursor:pointer; }
 .yt-imgbox .yt-oya { background:#fff; color:#16a34a; border:1.5px solid #16a34a; height:17px; font-size:10.5px; padding:0 4px 0 2px; box-shadow:0 0 0 1.5px #fff; }
 .yt-imgbox .yt-oya svg { width:11px; height:11px; stroke:#16a34a; }
@@ -5336,7 +5339,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1083</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1084</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -23207,20 +23210,26 @@ window.addEventListener('popstate', function () {
 });
 // 【v1.1083】画像に乗せたら、操作の説明を色付きの吹き出しで【すぐ】出す（ブラウザの title は 0.5〜1秒待つため）。説明はクリック・ダブルクリックだけ（本人指定）
 let _ytTipEl = null;
-function _ytTipHide() { if (_ytTipEl) _ytTipEl.style.display = 'none'; }
-function _ytTipShow(ev) {
+// 【v1.1084】画像の真上に固定（マウスについて動かない）。画像の中で動かしても位置は変えない。上に入らないときだけ画像の下に出す（§470）
+let _ytTipBox = null;
+function _ytTipHide() { if (_ytTipEl) _ytTipEl.style.display = 'none'; _ytTipBox = null; }
+function _ytTipShow(box) {
   if (!_ytTipEl) { _ytTipEl = document.createElement('div'); _ytTipEl.className = 'yt-tip'; document.body.appendChild(_ytTipEl);
     _ytTipEl.innerHTML = '<b>クリック</b>：選択枠に入れる（もう一度で外す）<br><b>ダブルクリック</b>：商品-調整を開く（マウスの戻るボタンで戻る）'; }
-  const el = _ytTipEl; el.style.display = 'block';
-  const w = el.offsetWidth, h = el.offsetHeight;
-  let x = ev.clientX + 14, y = ev.clientY + 18;
-  if (x + w > window.innerWidth - 6) x = Math.max(6, ev.clientX - w - 10);
-  if (y + h > window.innerHeight - 6) y = Math.max(6, ev.clientY - h - 12);
+  if (_ytTipBox === box && _ytTipEl.style.display === 'block') return;   // 同じ画像の中では動かさない
+  _ytTipBox = box;
+  const el = _ytTipEl; el.style.display = 'block'; el.classList.remove('below');
+  const r = box.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, cx = r.left + r.width / 2;
+  let x = Math.round(cx - w / 2); x = Math.max(6, Math.min(x, window.innerWidth - w - 6));
+  let y = Math.round(r.top - h - 8);
+  if (y < 4) { y = Math.round(r.bottom + 8); el.classList.add('below'); }
   el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.style.setProperty('--yt-tip-ax', Math.round(cx - x) + 'px');   // 三角は画像のまん中を指す
 }
 document.addEventListener('mousemove', (e) => {
-  const on = e.target.closest && e.target.closest('#ytArea .yt-imgbox') && !e.target.closest('#ytArea .yt-oya, #ytArea .yt-focus-btn');
-  if (on) _ytTipShow(e); else _ytTipHide();
+  const box = e.target.closest && e.target.closest('#ytArea .yt-imgbox');
+  const on = box && !e.target.closest('#ytArea .yt-oya, #ytArea .yt-focus-btn');
+  if (on) _ytTipShow(box); else if (_ytTipEl && _ytTipEl.style.display === 'block') _ytTipHide();
 });
 document.addEventListener('mouseleave', _ytTipHide);
 document.addEventListener('scroll', _ytTipHide, true);
