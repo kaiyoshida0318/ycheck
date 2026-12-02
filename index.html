@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1081 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1082 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -4745,6 +4745,11 @@ th[data-sort].sort-desc::after { content: '\25BC'; }       /* ▼ 降順 */
 .yt-tile .yt-gr { font-size:11.5px; font-weight:600; }
 .yt-tile .yt-z { color:#cbd5e1; font-weight:600; }
 .yt-tile .yt-nm { font-size:11px; color:#475569; }
+.yt-tile .yt-nm.yt-cd { display:flex; align-items:center; gap:2px; font-size:10.5px; color:#334155; font-weight:600; letter-spacing:-.1px; text-overflow:clip; }   /* 【v1.1082】商品コード＋コピー（§468） */
+.yt-tile .yt-cd-t { flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:center; }
+.yt-cpy { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; padding:0; border:none; border-radius:4px; background:transparent; color:#94a3b8; cursor:pointer; }
+.yt-cpy:hover { background:#e2e8f0; color:#334155; }
+.yt-cpy.done { color:#16a34a; }
 .yt-imgbox .yt-oya { background:#fff; color:#16a34a; border:1.5px solid #16a34a; height:17px; font-size:10.5px; padding:0 4px 0 2px; box-shadow:0 0 0 1.5px #fff; }
 .yt-imgbox .yt-oya svg { width:11px; height:11px; stroke:#16a34a; }
 .yt-tiles { gap:6px; }
@@ -5327,7 +5332,7 @@ body .top-nav:not(.top-nav-3) .nav-tab .chip-num, body .top-nav-3 .nav-row-tabs 
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1081</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1082</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -23023,6 +23028,9 @@ function _ytGrowthHtml(top, base, extraCls) {
   if (top > 0) return '<div class="' + c + ' new" title="下の月は0円（この月から売上・費用が出た）">新規</div>';
   return '<div class="' + c + '"></div>';
 }
+// 【v1.1082】コピーボタンの絵（四角が2つ重なったもの・§468）
+const YT_COPY_SVG = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.2"/></svg>';
+const YT_CHECK_SVG = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
 function _ytTile(mt, x, i, parentSet, baseMap) {
   const code = x.code, name = _ytName(code), img = _ytImg(code), ec = escapeHtml(code), focused = (_ytFocus === code);
   const imgEl = img ? '<img loading="lazy" src="' + escapeHtml(img) + '" onerror="_ytImgErr(this)" class="yt-img">' : '<div class="yt-noimg">画像</div>';
@@ -23032,7 +23040,9 @@ function _ytTile(mt, x, i, parentSet, baseMap) {
     +   (parentSet && parentSet.has(code) ? '<div class="yt-oya" title="' + escapeHtml('親子セット：' + parentSet.get(code).length + '商品の合算\n' + parentSet.get(code).join('\n')) + '">' + '<svg viewBox="0 0 20 20"><path d="M3 5 L7 5 L13 15 L17 15"/><path d="M3 15 L7 15 L13 5 L17 5"/></svg><span>×' + parentSet.get(code).length + '</span></div>' : '')
     +   '<button type="button" class="yt-focus-btn' + (focused ? ' on' : '') + '" data-code="' + ec + '" title="' + (focused ? '絞り込みを解除' : 'この商品だけを表示（直近1年）') + '">' + (focused ? '解除' : '絞込') + '</button>'
     + '</div>'
-    + '<div class="yt-nm">' + escapeHtml(name) + '</div>'
+    // 【v1.1082】商品名 → 商品コード（本人指定・§468）。端まで行ったら …（マウスを乗せるとコードと商品名）。右にコピーボタン（四角2つ）
+    + '<div class="yt-nm yt-cd"><span class="yt-cd-t" title="' + escapeHtml(code + '\n' + name) + '">' + ec + '</span>'
+    +   '<button type="button" class="yt-cpy" data-code="' + ec + '" title="商品コードをコピー">' + YT_COPY_SVG + '</button></div>'
     + '<div class="yt-v1">' + _ytValTxt(mt, x, false) + '</div>'
     + '<div class="yt-v2" style="color:' + mt.col + '">' + (mt.type === 'amt' ? x.share.toFixed(1) + '%' : _ytImpTxt(mt, x)) + '</div>'
     + ((mt.type === 'amt' && baseMap) ? _ytGrowthHtml(x.v, baseMap.get(code) || 0) : '')   // 【v1.0941】伸び率（上の段だけ）
@@ -23046,7 +23056,7 @@ function _ytLabelCol(mt, withGrowth) {
   const v = (mt.type === 'amt') ? '金額' : (mt.type === 'cpa') ? '獲得単価' : (mt.type === 'cvr') ? 'CVR' : 'ROAS';
   const w = (mt.type === 'amt') ? '全体に占める%' : '全体を動かす幅';
   return '<div class="yt-lblcol"><div style="height:80px"></div>'
-    + ln('商品名', 'h14 mt3') + ln(v, 'h15') + ln(w, 'h15', 'color:' + mt.col)
+    + ln('商品コード', 'h14 mt3') + ln(v, 'h15') + ln(w, 'h15', 'color:' + mt.col)   // 【v1.1082】商品名 → 商品コード（§468）
     + ((mt.type === 'amt' && withGrowth) ? ln('伸び率', 'h14', '', '下の月を100%としたときの、この月の伸び率（100%以上＝緑・未満＝赤・下の月に無い＝新規）') : '')   // 【v1.0941】
     + (mt.type === 'roas' ? ln((YT_NUM_LABEL[mt.num] || '売上') + '・%', 'h14', '', 'この商品の' + (YT_NUM_LABEL[mt.num] || '売上') + 'と、店全体の' + (YT_NUM_LABEL[mt.num] || '売上') + 'に占める%') + _ytCostsOf(mt).map(k => ln(YT_COST[k].label, 'h14', 'color:' + YT_COST[k].col, 'この商品の' + YT_COST[k].label)).join('') : '') + '</div>';
 }
@@ -23156,13 +23166,20 @@ function renderYtTop() {
 }
 // タイル：クリック＝選択枠／ダブルクリック＝商品-グラフ／絞込ボタン
 document.addEventListener('click', (e) => {
+  // 【v1.1082】商品コードのコピー（カードの選択はしない・§468）
+  const cp = e.target.closest && e.target.closest('#ytArea .yt-cpy');
+  if (cp) { e.stopPropagation(); const code = cp.dataset.code || '';
+    _ycCopyText(code).then(ok => { if (!ok) return; cp.classList.add('done'); cp.innerHTML = YT_CHECK_SVG; cp.title = 'コピーしました：' + code;
+      if (typeof showToast === 'function') showToast('商品コードをコピーしました：' + code, 'ok');
+      clearTimeout(cp._t); cp._t = setTimeout(() => { cp.classList.remove('done'); cp.innerHTML = YT_COPY_SVG; cp.title = '商品コードをコピー'; }, 1200); });
+    return; }
   const fb = e.target.closest && e.target.closest('#ytArea .yt-focus-btn, #ytArea .yt-focus-off');
   if (fb) { e.stopPropagation(); ytSetFocus(fb.classList.contains('yt-focus-off') ? null : fb.dataset.code); return; }
   const t = e.target.closest && e.target.closest('#ytArea .yt-tile');
   if (t && !_ytFocus) ytPin(t.dataset.code);
 });
 document.addEventListener('dblclick', (e) => {
-  if (e.target.closest && e.target.closest('#ytArea .yt-focus-btn')) return;
+  if (e.target.closest && e.target.closest('#ytArea .yt-focus-btn, #ytArea .yt-cpy')) return;   // 【v1.1082】コピーを2回押しても商品-グラフへ飛ばない
   const t = e.target.closest && e.target.closest('#ytArea .yt-tile');
   if (t) { try { _zdSeoOpenGraph(t.dataset.code); } catch (er) {} }
 });
