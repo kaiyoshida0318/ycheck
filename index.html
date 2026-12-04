@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1114 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1115 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5461,6 +5461,8 @@ img.yf-link:hover{outline:2px solid #0f766e}
 /* 【v1.1114】全-比較：寄与度トップ20（日別）の商品名の列を Noto Sans JP・太さ400・12px・本文の色に（本人指定・§500）。
    Ycheck の本文は OS の標準ゴシックなので、この列だけ書体を名指しする（読めないときは sans-serif）。商品コード・数字の列は変えていない */
 .yd-tbl td.yd-nm { font-family:'Noto Sans JP', sans-serif; font-weight:400; font-size:12px; color:var(--text); }
+/* 【v1.1115】分析用データのボタン（§501）。画面の幅が 1620px 以下のときは字を隠して印だけにする（ヘッダーが2行に折り返さないように。説明は title） */
+@media (max-width: 1620px) { #btnAnalysisExport .ax-lbl { display:none; } #btnAnalysisExport svg { margin-right:0 !important; } }
 </style>
 </head>
 <body>
@@ -5512,7 +5514,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1114</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1115</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -5528,6 +5530,8 @@ img.yf-link:hover{outline:2px solid #0f766e}
            ★ボタンはこの1つだけ。複製しないこと（openBunseki が2回走る）
            ★バージョン表記は <title> と .header-left の .logo-sub の2箇所セットで更新すること -->
       <button class="hbtn-o" id="btnBunseki" type="button" onclick="openBunseki()" title="運用チェック（どの画面で何を確認するかのチェックリスト）を別ウィンドウで開く">📝 運用チェック</button>
+      <!-- 【v1.1115】分析用データ（ZIP）。ADcheck v1.1672 と同じ置き場所（運用チェックの右・①ときどき使う）。§501 -->
+      <button class="hbtn-o" id="btnAnalysisExport" type="button" onclick="openAnalysisExport()" title="Ycheckのデータを分析用（GPTなど）にZIPでダウンロード"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="ax-lbl">分析用データ</span></button>
     <!-- 【v162】「💡 全体の説明」を3段目から移動。文字調整ボタンとレポート追加(月次)の間に配置 -->
     <!-- 【v205】ホバー表示廃止。クリックで開いて×か外部クリックで閉じる方式に変更。 -->
     <!-- 【v206】title属性のラグ（OS標準ツールチップは0.5〜1秒遅延）を回避するため、data-tip属性＋CSSの即時ツールチップに変更。 -->
@@ -34651,6 +34655,334 @@ try {
   window.addEventListener('beforeunload', () => send('bye'));
 })();
 
+// ════════════════════════════════════════════════════════════════
+// 【v1.1115】分析用データ（ZIP）… Ycheck に入っているデータを、GPT 等で分析しやすい CSV＋説明書（README）にまとめて出す（本人指定・§501）
+//   ・元＝ADcheck v1.1672「分析用データ（ZIP）」の仕様書。画面・期間の決め方・CSV の書き方・README の形・ZIP の作り方は同じ。
+//   ・このタブで開いているショップのデータだけを出す。
+//   ・出すファイルは一覧 AX_FILES に書く（_axBuild はそれを順に回すだけ）。足すときは AX_FILES に1つ足せば README にも載る。
+//   ・★数字は画面と同じ関数から取る（dayAgg と同じ読み方／_zenDailyRowsFor／_zenMonthlyRows／buildFullAggregate／_pePrRateOn／itemPrEstimate）。
+//     ここで別の計算式を作らないこと（画面と食い違う）。
+//   ・保存はしない（localStorage も GitHub も触らない）。state は読むだけ。
+// ════════════════════════════════════════════════════════════════
+const _AX_WD = '日月火水木金土';
+function _axShopId() { try { return getSessionShopId() || 'shop'; } catch (e) { return 'shop'; } }
+function _axShopName() { try { const s = getSessionShop(); return (s && s.name) || _axShopId(); } catch (e) { return _axShopId(); } }
+function _axYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function _axD(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
+// 月別のデータがある月（'YYYY-MM'・昇順）。当月・前月を必ず足す getAvailableMonths とは別（データがある月だけ）
+function _axMonths() {
+  const s = new Set(), ok = m => /^\d{4}-\d{2}$/.test(String(m || ''));
+  (state.item || []).forEach(r => { if (ok(r.month)) s.add(r.month); });
+  (state.ad || []).forEach(r => { if (ok(r.month)) s.add(r.month); });
+  ((state.overall && state.overall.months) || []).forEach(r => { if (ok(r.month) && +r.revenue > 0) s.add(r.month); });
+  try { dailyMonths().forEach(m => s.add(m)); } catch (e) {}
+  return [...s].sort();
+}
+// データのある最初の日・最後の日。最初＝月別のいちばん古い月の1日（日別より前の月も月別のファイルに出すため）／最後＝日別のいちばん新しい日
+function _axRange() {
+  let mn = '', mx = '';
+  const up = d => { if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return; if (!mn || d < mn) mn = d; if (!mx || d > mx) mx = d; };
+  let days = []; try { days = dailyAllDates(); } catch (e) {}
+  days.forEach(up);
+  const ms = _axMonths();
+  if (ms.length) {
+    up(ms[0] + '-01');
+    if (!days.length) { const l = ms[ms.length - 1]; up(_axYmd(new Date(+l.slice(0, 4), +l.slice(5, 7), 0))); }
+  }
+  return { mn, mx, d0: days[0] || '', d1: days[days.length - 1] || '' };
+}
+let _axPresetCur = '90';
+function openAnalysisExport() {
+  const m = document.getElementById('axModal'); if (!m) return;
+  const rg = _axRange();
+  document.getElementById('axShop').textContent = _axShopName();
+  document.getElementById('axDataRange').textContent = rg.mn ? (rg.mn.replace(/-/g, '/') + ' 〜 ' + rg.mx.replace(/-/g, '/')) : 'データがありません';
+  document.getElementById('axDataNote').textContent = rg.d0 ? ('日別のデータは ' + rg.d0.replace(/-/g, '/') + ' から。それより前は月別のファイルだけに入ります') : '';
+  const f = document.getElementById('axFrom'), t = document.getElementById('axTo');
+  f.min = t.min = rg.mn || ''; f.max = t.max = rg.mx || '';
+  _axPreset(_axPresetCur || '90');
+  document.getElementById('axMsg').textContent = '';
+  m.style.display = 'flex';
+}
+function closeAnalysisExport() { const m = document.getElementById('axModal'); if (m) m.style.display = 'none'; }
+// ★期間の終わりは「データの最後の日」（今日ではない）。始まりがデータより前なら、データの最初の日に合わせる
+function _axPreset(p) {
+  _axPresetCur = p;
+  const rg = _axRange(); if (!rg.mx) return;
+  const end = _axD(rg.mx); let from = rg.mn, to = rg.mx;
+  if (p === '30' || p === '90' || p === '365') { const d = new Date(end); d.setDate(d.getDate() - (+p - 1)); from = _axYmd(d); }
+  else if (p === 'tm') { from = rg.mx.slice(0, 8) + '01'; }
+  else if (p === 'lm') { const s = new Date(end.getFullYear(), end.getMonth() - 1, 1), e = new Date(end.getFullYear(), end.getMonth(), 0); from = _axYmd(s); to = _axYmd(e); }
+  else if (p === 'ty') { from = rg.mx.slice(0, 4) + '-01-01'; }
+  else if (p === 'fy') { const y = (end.getMonth() + 1 >= 5) ? end.getFullYear() : end.getFullYear() - 1; from = y + '-05-01'; }
+  if (from < rg.mn) from = rg.mn;
+  document.getElementById('axFrom').value = from; document.getElementById('axTo').value = to;
+  _axPresetUI(); _axPreview();
+}
+function _axPresetUI() {
+  document.querySelectorAll('#axPresets button').forEach(b => {
+    const on = b.dataset.p === _axPresetCur;
+    b.style.background = on ? '#0f766e' : 'var(--bg)'; b.style.color = on ? '#fff' : 'var(--text)'; b.style.borderColor = on ? '#0f766e' : 'var(--border2)';
+  });
+}
+function _axDateEdited() { _axPresetCur = ''; _axPresetUI(); _axPreview(); }
+function _axPreview() {
+  const el = document.getElementById('axPreview'); if (!el) return;
+  const from = document.getElementById('axFrom').value, to = document.getElementById('axTo').value;
+  if (!from || !to || from > to) { el.innerHTML = '<span style="color:#c62828">期間の指定が正しくありません</span>'; return; }
+  const D = ensureDaily(); let n = 0, nd = 0;
+  dailyAllDates().forEach(d => {
+    if (d < from || d > to) return; nd++;
+    const s = new Set(Object.keys((D.item || {})[d] || {})); Object.keys((D.ad || {})[d] || {}).forEach(c => s.add(c)); n += s.size;
+  });
+  const ymF = from.slice(0, 7), ymT = to.slice(0, 7), nm = _axMonths().filter(m => m >= ymF && m <= ymT).length;
+  const days = Math.round((_axD(to) - _axD(from)) / 86400000) + 1;
+  el.innerHTML = days.toLocaleString() + '日間　／　日別のデータ ' + nd.toLocaleString() + '日・商品×日 ' + n.toLocaleString() + '行・月別 ' + nm.toLocaleString() + 'か月';
+}
+// CSV：BOM 付き UTF-8・CRLF。null は空・数は小数2けたまで・文字は " , 改行 があるときだけ囲む（ADcheck と同じ）
+function _axCsv(header, rows) {
+  const q = v => {
+    if (v == null) return '';
+    if (typeof v === 'number') return isFinite(v) ? String(Math.round(v * 100) / 100) : '';
+    const s = String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  return '﻿' + [header].concat(rows).map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+// 出すファイルの一覧。{ name, short（モーダルの「入るもの」）, desc（README の「中身」）, header, rows(ctx)→[[値…]], skipEmpty? }
+const AX_FILES = [
+  { name: '01_商品マスタ.csv', short: '商品マスタ', desc: '商品の一覧（今のステータス・入札状態・PR状態・入札価格・PRオプ料率・親子・メインKW・対応内容）。期間に関係なく全商品',
+    header: ['商品コード', '商品名', 'メインKW', '親子', '親子セット(親の商品コード)', 'ステータス(現在)', '削除済(現在)', '入札状態(現在)', 'PR状態(現在)', '入札価格(現在)', 'PRオプ料率(現在)(%)', '初回登録日', '初回販売日', 'リニュ日', '対応内容-入札', '入札の最終対応日', '対応内容-PR', 'PRの最終対応日', '商品URL', '検索URL'],
+    rows: x => x.allCodes.map(c => {
+      const m = x.meta(c), ms = x.M(c);
+      let st = ''; try { st = x.pm[c] ? x.lab(effectiveStatusOf(c)) : ''; } catch (e) {}
+      let ret = ''; try { ret = isRetired(c) ? 'はい' : ''; } catch (e) {}
+      let url = ''; try { url = yahooProductUrl(c); } catch (e) {}
+      return [c, x.name(c), ms.kw || '', x.oyako(c), x.fam(c), st, ret, x.lab(m.adStatus), x.lab(m.proStatus), getBid(c), getProRate(c),
+        x.safe(() => _ycRegDate(c)), x.safe(() => _ycFirstSaleDate(c)), x.safe(() => _ycRenewalDate(c)),
+        m.adNote || '', m.adActionAt || '', m.proNote || '', m.proActionAt || '', url, ms.searchUrl || ''];
+    }) },
+  { name: '02_商品別_日別.csv', short: '商品別・日別（売上・広告・入札価格・PR料率）', desc: '商品×日の総売上・広告（アイテムマッチ）の実績と、その日の入札価格・PRオプ料率。商品1つずつの数字（親子は足していない）',
+    header: ['日付', '曜日', '商品コード', '商品名', '親子セット(親の商品コード)', '総売上', '注文数', '広告実績額', '広告クリック数', '広告表示回数', 'CTR(%)', 'CPC', '広告売上', '広告個数', '広告ROAS(%)', 'CVR(%)', 'SEO売上(推定)', '入札価格', 'PRオプ料率(%)', 'PR実績額(推定・7%超)', 'PR広告売上ROAS(推定)(%)', 'セール'],
+    rows: x => {
+      const out = [], D = ensureDaily();
+      x.days.forEach(d => {
+        const I = (D.item || {})[d], A = (D.ad || {})[d];
+        const s = new Set(Object.keys(I || {})); Object.keys(A || {}).forEach(c => s.add(c));
+        const ymS = d.slice(0, 4) + '/' + d.slice(5, 7), di = (+d.slice(8, 10)) - 1, sale = x.sale(d), w = x.wd(d);
+        [...s].sort().forEach(c => {
+          const it = I ? (I[c] || []) : null, ad = A ? (A[c] || []) : null;
+          const rev = it ? (+it[0] || 0) : null, ord = it ? (+it[1] || 0) : null;
+          const cost = ad ? (+ad[0] || 0) : null, adRev = ad ? (+ad[1] || 0) : null;
+          const cl = ad ? _adUnmaskClicks(ad[0], ad[2]) : null, ao = ad ? _adUnmaskOrders(ad[1], ad[3]) : null;
+          const imp = (ad && ad.length >= 5) ? (+ad[4] || 0) : null;
+          let bid = null; try { const v = getDisplayRankEditValue(ymS, c, 'bid', di), n = Number(v); bid = (v == null || v === '' || !isFinite(n) || n <= 0) ? null : n; } catch (e) {}
+          let rate = null; try { rate = _pePrRateOn(c, d); } catch (e) {}
+          const est = (rev != null) ? itemPrEstimate(c, rev, rate) : null, over = est ? est.over : null;
+          const den = (over != null) ? (cost || 0) + over : null;
+          out.push([d, w, c, x.name(c), x.fam(c), rev, ord, cost, cl, imp, (imp != null) ? x.pct(cl, imp) : null, (cl > 0) ? Math.round(cost / cl) : null,
+            adRev, ao, x.pct(adRev, cost), x.pct(ao, cl), (rev != null && adRev != null && !x.fam(c)) ? Math.max(0, rev - adRev) : null,
+            bid, (rate == null || !isFinite(rate)) ? null : Number(rate), (over != null) ? Math.round(over) : null, (den != null) ? x.pct(rev, den) : null, sale]);
+        });
+      });
+      return out;
+    } },
+  { name: '03_順位_日別.csv', short: '順位（広告・SEO）', desc: '商品×日の広告順位・SEO順位（1日1回の取得。区分で持っている）と、その日の入札価格・PRオプ料率',
+    header: ['日付', '曜日', '商品コード', '商品名', 'メインKW', '広告順位', 'SEO順位', '入札価格', 'PRオプ料率(%)'],
+    rows: x => {
+      const out = [], yms = new Set(Object.keys(state.rank || {}).concat(Object.keys(state.rankEdits || {})));
+      const cl = v => (v == null || v === '') ? null : String(v).replace(/\s*[\r\n]+\s*/g, '');
+      const nu = v => { const n = Number(v); return (v == null || v === '' || !isFinite(n)) ? null : n; };
+      [...yms].sort().forEach(ym => {
+        if (!/^\d{4}\/\d{2}$/.test(ym)) return;
+        const ymD = ym.replace('/', '-'); if (!x.inM(ymD)) return;
+        const codes = [...new Set(Object.keys((state.rank || {})[ym] || {}).concat(Object.keys((state.rankEdits || {})[ym] || {})))].sort();
+        const dim = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
+        for (let i = 0; i < dim; i++) {
+          const d = ymD + '-' + String(i + 1).padStart(2, '0'); if (!x.inR(d)) continue;
+          const w = x.wd(d);
+          codes.forEach(c => {
+            const a = cl((getEffectiveRankValue(ym, c, 'adRank', i) || {}).value), s = cl((getEffectiveRankValue(ym, c, 'seoRank', i) || {}).value);   // 手で直した値 → 取得した値 の順（順位の画面と同じ）
+            const b = nu(getRankEditValue(ym, c, 'bid', i)), p = nu(getRankEditValue(ym, c, 'proRate', i));
+            if (a == null && s == null && b == null && p == null) return;
+            out.push([d, w, c, x.name(c), x.M(c).kw || '', a, s, b, p]);
+          });
+        }
+      });
+      return out;
+    } },
+  { name: '04_入札価格_PR料率_変更.csv', short: '入札価格・PR料率を変えた日', desc: '入札価格・PRオプ料率を変えた日と、変える前・あとの値（03 の日ごとの値から、前の日とちがう所を拾ったもの）',
+    header: ['日付', '曜日', '商品コード', '商品名', '項目', '変更前', '変更後'],
+    rows: x => {
+      const out = [], RE = state.rankEdits || {}, yms = Object.keys(RE).filter(k => /^\d{4}\/\d{2}$/.test(k)).sort();
+      const codes = new Set(); yms.forEach(ym => Object.keys(RE[ym] || {}).forEach(c => codes.add(c)));
+      [...codes].sort().forEach(c => {
+        [['bid', '入札価格'], ['proRate', 'PRオプ料率(%)']].forEach(f => {
+          let prev = null;
+          yms.forEach(ym => {
+            const arr = ((RE[ym] || {})[c] || {})[f[0]]; if (!Array.isArray(arr)) return;
+            arr.forEach((v, i) => {
+              const n = Number(v); if (v == null || v === '' || !isFinite(n)) return;
+              if (prev != null && n !== prev) { const d = ym.replace('/', '-') + '-' + String(i + 1).padStart(2, '0'); if (x.inR(d)) out.push([d, x.wd(d), c, x.name(c), f[1], prev, n]); }
+              prev = n;
+            });
+          });
+        });
+      });
+      out.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0);
+      return out;
+    } },
+  { name: '05_ショップ全体_日別.csv', short: 'ショップ全体の日別', desc: 'ショップ全体の日別（総売上・広告・PRオプションの実績）。全-日別データの画面と同じ数字',
+    header: ['日付', '曜日', '総売上', '注文数', 'SEO売上', '広告売上', '広告実績額', '広告クリック数', '広告個数', '広告ROAS(%)', '広告CVR(%)', '売上ROAS(%)', 'PR実績額', 'PR費用率(%)', 'PR実績額(7%相当)', 'PR実績額(7%超)', 'PR広告売上ROAS(%)', 'PR表示回数', 'PRクリック数', 'PR-CTR(%)', '送り込み売上(子商品の売上)', '平均単価', 'セール'],
+    rows: x => _zenDailyRowsFor(x.days).map(r => {
+      const d = r.month, it = dailyItemOf(d); let ord = null;
+      if ((ensureDaily().item || {})[d]) { ord = 0; Object.keys(it).forEach(c => { ord += it[c].orders; }); }
+      return x.shopRow([d, x.wd(d)], r, ord).concat([x.sale(d)]);
+    }) },
+  { name: '06_ショップ全体_月別.csv', short: 'ショップ全体の月別', desc: 'ショップ全体の月別。全-月別データの画面と同じ数字。★月まるごとの値（期間の端の月も月全体。いちばん新しい月は途中まで）',
+    header: ['月', '総売上', '注文数', 'SEO売上', '広告売上', '広告実績額', '広告クリック数', '広告個数', '広告ROAS(%)', '広告CVR(%)', '売上ROAS(%)', 'PR実績額', 'PR費用率(%)', 'PR実績額(7%相当)', 'PR実績額(7%超)', 'PR広告売上ROAS(%)', 'PR表示回数', 'PRクリック数', 'PR-CTR(%)', '送り込み売上(子商品の売上)', '平均単価'],
+    rows: x => _zenMonthlyRows().filter(r => /^\d{4}-\d{2}$/.test(String(r.month)) && x.inM(r.month) && x.monthSet.has(r.month))
+      .map(r => x.shopRow([r.month], r, x.aggOrders[r.month] > 0 ? x.aggOrders[r.month] : null)) },
+  { name: '07_商品別_月別.csv', short: '商品別・月別', desc: '商品×月の総売上・広告の実績。日別のデータが無い昔の月もここに入る。★月まるごとの値（期間の端の月も月全体）',
+    header: ['月', '商品コード', '商品名', '親子セット(親の商品コード)', '総売上', '注文数', '広告実績額', '広告クリック数', '広告売上', '広告個数', '広告ROAS(%)', 'CVR(%)', 'SEO売上(推定)', 'PRオプ料率(月の平均)(%)', 'PR実績額(推定・7%超)', 'PR広告売上ROAS(推定)(%)'],
+    rows: x => x.agg.filter(r => /^\d{4}-\d{2}$/.test(String(r.month)) && x.inM(r.month))
+      .sort((a, b) => a.month < b.month ? -1 : a.month > b.month ? 1 : a.code < b.code ? -1 : a.code > b.code ? 1 : 0)
+      .map(r => {
+        let rate = null; try { rate = _prRateAt(r.code, r.month); } catch (e) {}
+        const est = itemPrEstimate(r.code, r.rev, rate), over = est ? est.over : null, den = (over != null) ? (r.adCost || 0) + over : null;
+        return [r.month, r.code, x.name(r.code), x.fam(r.code), r.rev, r.orders, r.adCost, r.adClicks, r.adRev, r.adOrders, x.pct(r.adRev, r.adCost), x.pct(r.adOrders, r.adClicks),
+          x.fam(r.code) ? null : Math.max(0, r.rev - r.adRev), (rate == null || !isFinite(rate)) ? null : Number(rate), (over != null) ? Math.round(over) : null, (den != null) ? x.pct(r.rev, den) : null];
+      }) },
+  { name: '08_変更記録.csv', short: '変更記録', desc: '商品ページなどを変えた日のメモ（商品ごと）と、ショップ全体の出来事',
+    header: ['日付', '曜日', '商品コード', '商品名', 'メモ'],
+    rows: x => {
+      const out = [], CL = state.changeLog || {};
+      (CL.shop || []).forEach(e => { const d = String((e && e.date) || '').slice(0, 10); if (x.inR(d)) out.push([d, x.wd(d), '(全体)', '', (e && e.text) || '']); });
+      Object.keys(CL.items || {}).forEach(c => (CL.items[c] || []).forEach(e => { const d = String((e && e.date) || '').slice(0, 10); if (x.inR(d)) out.push([d, x.wd(d), c, x.name(c), (e && e.text) || '']); }));
+      out.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0);
+      return out;
+    } },
+  { name: '09_セール期間.csv', short: 'セール期間', desc: 'セールの期間（期間に重なるもの）', skipEmpty: true,
+    header: ['開始日', '終了日', 'セール'],
+    rows: x => _ycSaleRanges().filter(r => r.end >= x.from && r.start <= x.to).sort((a, b) => a.start < b.start ? -1 : 1).map(r => [r.start, r.end, r.label || 'セール']) }
+];
+function _axBuild(from, to) {
+  const inR = d => !!d && d >= from && d <= to;
+  const ymF = from.slice(0, 7), ymT = to.slice(0, 7), inM = m => m >= ymF && m <= ymT;
+  const wd = d => _AX_WD[_axD(d).getDay()];
+  const pct = (a, b) => (b > 0) ? Math.round(a / b * 10000) / 100 : null;
+  const pm = state.productMeta || {}, MS = state.master || {};
+  const M = c => MS[c] || MS[String(c).toLowerCase()] || {};
+  const meta = c => pm[c] || pm[String(c).toLowerCase()] || {};
+  const name = c => M(c).name || '';
+  const lab = v => { const s = String(v || ''); return String((typeof STATUS_OPTION_LABEL !== 'undefined' && STATUS_OPTION_LABEL[s]) || s).replace(/<br\s*\/?>/g, ''); };
+  const safe = fn => { try { const v = fn(); return v == null ? '' : v; } catch (e) { return ''; } };
+  // 親子：親＝ほかの商品から代表コードとして指されている商品／子＝自分とちがう代表コードを持つ商品
+  const parents = new Set();
+  Object.keys(pm).forEach(c => { const r = String((pm[c] || {}).repCode || '').trim(); if (r && r !== c) parents.add(r); });
+  const repOf = c => { const r = String(meta(c).repCode || '').trim(); return (r && r !== c) ? r : ''; };
+  const fam = c => repOf(c) || (parents.has(c) ? c : '');
+  const oyako = c => repOf(c) ? '子' : (parents.has(c) ? '親' : '');
+  const sale = d => { try { const r = _ycSaleOf(d); return r ? (r.label || 'セール') : ''; } catch (e) { return ''; } };
+  const days = dailyAllDates().filter(inR);
+  let agg = []; try { agg = buildFullAggregate() || []; } catch (e) {}
+  const aggOrders = {}; agg.forEach(r => { aggOrders[r.month] = (aggOrders[r.month] || 0) + (+r.orders || 0); });
+  const cs = new Set(Object.keys(MS).concat(Object.keys(pm)));
+  try { dailyCodes().forEach(c => cs.add(c)); } catch (e) {}
+  agg.forEach(r => cs.add(r.code));
+  // 大文字・小文字だけがちがう同じ商品（productMeta に古い大文字のコードが残っていることがある）は1つにする。商品マスタにあるほうを残す
+  const byLow = {}; [...cs].filter(Boolean).sort().forEach(c => { const k = String(c).toLowerCase(); if (!byLow[k] || (MS[c] && !MS[byLow[k]])) byLow[k] = c; });
+  // ショップ全体の1行（05・06 で共通。r＝_zenDailyRowsFor／_zenMonthlyRows の行）
+  const nz = v => (v == null || !isFinite(v)) ? null : v;
+  const shopRow = (head, r, ord) => head.concat([r.totSales, ord, r.seoSales, r.adSales, r.spend, r.adClicks, r.orders,
+    pct(r.adSales, r.spend), pct(r.orders, r.adClicks), nz(r.salesRoas), nz(r.prCost), nz(r.prRatio),
+    (r.prBase == null) ? null : Math.round(r.prBase), (r.prOver == null) ? null : Math.round(r.prOver), nz(r.prSalesRoas),
+    nz(r.prImpr), nz(r.prClick), nz(r.prCtr), r.soikomi, r.avgPrice > 0 ? r.avgPrice : null]);
+  const ctx = { from, to, inR, inM, wd, pct, pm, M, meta, name, lab, safe, fam, oyako, sale, days, agg, aggOrders, shopRow,
+    allCodes: Object.keys(byLow).map(k => byLow[k]).sort(), monthSet: new Set(_axMonths()) };
+  const files = [], counts = {};
+  AX_FILES.forEach(f => {
+    const rows = f.rows(ctx);
+    if (f.skipEmpty && !rows.length) return;
+    files.push({ name: f.name, text: _axCsv(f.header, rows) }); counts[f.name] = rows.length;
+  });
+  return { files, counts };
+}
+// 99：Ycheck が持っているデータそのまま（GitHub に保存しているものと同じ中身。表示設定＝列幅などは入れない）。期間で絞らない
+function _axRawJson() {
+  const data = {
+    overall: state.overall, item: state.item, ad: state.ad, bid: state.bid, proRate: state.proRate,
+    master: state.master, productMeta: state.productMeta, rank: state.rank, daily: state.daily,
+    rankEdits: state.rankEdits, rankMeta: state.rankMeta, productsCsvSnapshot: state.productsCsvSnapshot,
+    changeLog: state.changeLog, saleRanges: state.saleRanges || [],
+    exportedAt: new Date().toISOString(), shopId: _axShopId(),
+    ver: (function () { try { return document.querySelector('.logo-sub').textContent; } catch (e) { return ''; } })()
+  };
+  return JSON.stringify(data);
+}
+const AX_RAW_NAME = '99_元データ.json';
+function _axReadme(from, to, counts, rg) {
+  const now = new Date(); const ts = _axYmd(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const ver = (function () { try { return document.querySelector('.logo-sub').textContent; } catch (e) { return ''; } })();
+  const L = [];
+  L.push('# Ycheck 分析用データ（Yahoo!ショッピング：売上・アイテムマッチ広告・PRオプション）', '');
+  L.push('- ショップ：' + _axShopName() + '（' + _axShopId() + '）');
+  L.push('- 期間：' + from + ' 〜 ' + to + '（データがある期間：' + (rg.mn || '-') + ' 〜 ' + (rg.mx || '-') + '。日別のデータは ' + (rg.d0 || '-') + ' から）');
+  L.push('- 作成：' + ts + '（Ycheck ' + ver + '）', '');
+  L.push('## ファイル一覧', '', '| ファイル | 行数 | 中身 |', '|---|---:|---|');
+  const D = {}; AX_FILES.forEach(f => { D[f.name] = f.desc; });
+  Object.keys(counts).forEach(n => L.push('| ' + n + ' | ' + counts[n].toLocaleString() + ' | ' + (D[n] || '') + ' |'));
+  L.push('| ' + AX_RAW_NAME + ' | — | Ycheck が持っているデータそのまま（期間で絞らない・全部）。ふだんの分析は 01〜 の CSV で足りる。CSV に無い項目を見たいときだけ使う |');
+  L.push('', '## 用語と注意点', '');
+  L.push('- **総売上**：その商品（ショップ）の売上の全部（税込・円）。**広告売上**：アイテムマッチ広告を経由した売上。**SEO売上**＝総売上−広告売上（広告以外の売上。PRオプションの効果もここに出る）。');
+  L.push('- **広告実績額**：アイテムマッチの広告費（円）。**CPC**＝広告実績額÷クリック数。**CTR(%)**＝クリック数÷表示回数×100。**広告個数**＝広告経由の注文数。**CVR(%)**＝広告個数÷クリック数×100。');
+  L.push('- **広告ROAS(%)**＝広告売上÷広告実績額×100。**売上ROAS(%)**＝総売上÷広告実績額×100。');
+  L.push('- **PRオプ料率**：PRオプション（検索の順位を上げるための費用）の料率。最低は' + PR_BASE_RATE_PCT + '%。**入札価格**：アイテムマッチの入札価格（円）。');
+  L.push('- **PR実績額**（05・06）：PRオプションレポートの実測。「7%相当」は全商品が最低料率だった場合の額、「7%超」はそれを超えた分（上乗せした分）。計算できない月・日は空。');
+  L.push('- **PR実績額(推定・7%超)**（02・07）：商品ごとの実測は取れないので推定。総売上÷1.1×（PRオプ料率−' + PR_BASE_RATE_PCT + '%）。最低料率の分は固定費として除いている。');
+  L.push('- **PR広告売上ROAS(%)**＝総売上÷（広告実績額＋PR実績額(7%超)）×100。広告費とPR費（上乗せ分）を合わせた費用に対して、どれだけ売れたか。02・07 は推定、05・06 は実測。');
+  L.push('- **入札価格・PRオプ料率の日ごとの値**は ' + (function () { const k = Object.keys(state.rankEdits || {}).sort(); return k.length ? k[0].replace('/', '年') + '月' : '（無し）'; })() + ' から。それより前は、入札価格は空、PRオプ料率は今の料率で代用している（＝推定の PR実績額もずれる）。');
+  L.push('- **親子セット(親の商品コード)**：送り込み（親子）セット＝親の広告・PRで子の商品ページにも客を送る組み合わせ。親にも子にも「親の商品コード」が入る（セットでない商品は空）。');
+  L.push('  - 02・07 は商品1つずつの数字。親の広告売上には「親の広告から入って子が売れた分」も入るので、親だけ・子だけの SEO売上は出せない（空にしている）。セットの SEO売上は、この列でまとめて 総売上の合計−広告売上の合計 で出す。');
+  L.push('  - ROAS などの率は、足してから計算し直す（率の平均はしない）。入札価格・PRオプ料率は親の値で見る（子はふつう入札なし）。');
+  L.push('- **順位**（03）：1日1回の取得。区分の文字で持っている（広告：1~4位◯ など／SEO：1~6位◯・7~14位△・15位以下✕ など）。空は取得なし。');
+  L.push('- **広告表示回数・CTR**：表示回数を取り込み始める前の日は空。');
+  L.push('- **広告個数・クリック数**：Yahoo のレポートは1件を0と出すことがあるので、売上・費用がある日は1に戻している。');
+  L.push('- **ステータス・入札状態・PR状態・入札価格(現在)・PRオプ料率(現在)・対応内容**（01）は今の値で、過去の値ではない。過去の入札価格・料率は 02・03・04 を見る。');
+  L.push('- **05・06 の総売上**はショップ売上のレポートの値。02・07 を足した値とは少しちがうことがある。');
+  L.push('- **06・07 は月まるごと**。期間が月の途中から始まっても、その月の値を全部出す。いちばん新しい月は途中までの合計。');
+  L.push('- **日別のデータ**（02・05）は ' + (rg.d0 || '-') + ' 〜 ' + (rg.d1 || '-') + '。今日の分はまだ無い。直近の日の広告売上は、あとから増えることがある。');
+  L.push('- 金額は円、％は％の値（例：250＝250%）。空欄は「データなし／計算できない」（0 とは別）。');
+  try { L.push('', '## Ycheck の判断基準（参考）', ''); _gptRulesLines().slice(1).forEach(s => L.push(s)); } catch (e) {}
+  L.push('', '## 分析の頼み方の例', '');
+  L.push('- 「07で、広告実績額が多いのに PR広告売上ROAS(推定) が低い商品を挙げて、02・03から原因（CPC・CVR・順位）を探して」');
+  L.push('- 「04の入札価格・PR料率を変えた日の前後14日で、02の総売上・広告ROAS・03の順位がどう変わったか比べて」');
+  L.push('- 「03で SEO順位が1〜6位に続けて入っているのに PRオプ料率が高い商品（下げられそうな商品）を出して」');
+  L.push('- 「05・06から、売上ROAS・PR広告売上ROAS の月ごとの動きと、落ちた月の原因になった商品（07）を出して」');
+  L.push('- 「08の変更記録の前後で、その商品の総売上・CVR がどう変わったか比べて」');
+  return L.join('\n') + '\n';
+}
+async function _axDownload() {
+  const from = document.getElementById('axFrom').value, to = document.getElementById('axTo').value, msg = document.getElementById('axMsg'), btn = document.getElementById('axBtn');
+  if (!from || !to || from > to) { msg.style.color = '#c62828'; msg.textContent = '期間を正しく指定してください。'; return; }
+  if (typeof JSZip === 'undefined') { msg.style.color = '#c62828'; msg.textContent = 'ZIPの部品が読み込めていません。ページを再読み込みしてください。'; return; }
+  btn.disabled = true; const o = btn.textContent; btn.textContent = '作成中…'; msg.style.color = 'var(--text3)'; msg.textContent = '';
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const rg = _axRange();
+    const b = _axBuild(from, to);
+    const dir = 'Ycheck_分析用_' + _axShopId() + '_' + from.replace(/-/g, '') + '-' + to.replace(/-/g, '');
+    const zip = new JSZip();
+    zip.file(dir + '/00_README.md', _axReadme(from, to, b.counts, rg));
+    b.files.forEach(f => zip.file(dir + '/' + f.name, f.text));
+    zip.file(dir + '/' + AX_RAW_NAME, _axRawJson());
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = dir + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    msg.style.color = '#0f766e'; msg.textContent = '✅ ' + dir + '.zip（' + (blob.size / 1024 / 1024).toFixed(1) + 'MB）を保存しました';
+  } catch (e) { console.error('[Ycheck] 分析用データ作成エラー', e); msg.style.color = '#c62828'; msg.textContent = '作成に失敗しました：' + (e && e.message || e); }
+  btn.disabled = false; btn.textContent = o;
+}
+
 // 【v235】商品検索欄の自動補完ドロップダウン（保存済みメール等）を確実に抑止する。
 // Chrome は autocomplete="off"（v234で付与済み）を無視するため、属性だけでは出続ける。
 // 対策: フォーカスを得る瞬間だけ input を readonly にしておく。Chrome は readonly の
@@ -34672,5 +35004,49 @@ try {
   });
 })();
 </script>
+
+<!-- 【v1.1115】分析用データ（ZIP）モーダル（ADcheck v1.1672 の流用。§501） -->
+<div id="axModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9300;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto" onclick="if(event.target===this)closeAnalysisExport()">
+  <div style="background:var(--bg2);border-radius:12px;width:94vw;max-width:720px;box-shadow:0 8px 32px rgba(0,0,0,0.3);margin:auto;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid var(--border)">
+      <div style="font-size:16px;font-weight:800;flex:1"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>分析用データをダウンロード</div>
+      <button type="button" onclick="closeAnalysisExport()" style="border:none;background:rgba(0,0,0,0.08);cursor:pointer;font-size:15px;color:#333;line-height:1;padding:6px 10px;border-radius:50%">✕</button>
+    </div>
+    <div style="padding:18px 22px 20px">
+      <div style="display:flex;gap:10px;align-items:baseline;margin-bottom:4px"><span style="font-size:12px;color:var(--text3);width:64px;flex-shrink:0">ショップ</span><b id="axShop" style="font-size:15px"></b></div>
+      <div style="font-size:11px;color:var(--text3);margin:0 0 14px 74px">別のショップは、上のショップ切替で切り替えてから出してください</div>
+      <div style="display:flex;gap:10px;align-items:baseline;margin-bottom:4px"><span style="font-size:12px;color:var(--text3);width:64px;flex-shrink:0">データ</span><span id="axDataRange" style="font-size:13px;font-family:'DM Mono',monospace"></span></div>
+      <div id="axDataNote" style="font-size:11px;color:var(--text3);margin:0 0 12px 74px"></div>
+      <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:12px;color:var(--text3);width:64px;flex-shrink:0;padding-top:7px">期間</span>
+        <div style="flex:1">
+          <div id="axPresets" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px">
+            <button type="button" data-p="30" onclick="_axPreset('30')" style="font-size:12px;font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-family:inherit">直近30日</button>
+            <button type="button" data-p="90" onclick="_axPreset('90')" style="font-size:12px;font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-family:inherit">直近90日</button>
+            <button type="button" data-p="tm" onclick="_axPreset('tm')" style="font-size:12px;font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-family:inherit">今月</button>
+            <button type="button" data-p="lm" onclick="_axPreset('lm')" style="font-size:12px;font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-family:inherit">先月</button>
+            <button type="button" data-p="ty" onclick="_axPreset('ty')" style="font-size:12px;font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-family:inherit">今年(1月〜)</button>
+            <button type="button" data-p="fy" onclick="_axPreset('fy')" style="font-size:12px;font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-family:inherit">今期(5月〜)</button>
+            <button type="button" data-p="365" onclick="_axPreset('365')" style="font-size:12px;font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-family:inherit">直近1年</button>
+            <button type="button" data-p="all" onclick="_axPreset('all')" style="font-size:12px;font-weight:700;padding:5px 11px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-family:inherit">全期間</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="date" id="axFrom" onchange="_axDateEdited()" style="font-size:13px;padding:6px 8px;border:1px solid var(--border2);border-radius:6px;background:var(--bg2);color:var(--text)">
+            <span style="color:var(--text3)">〜</span>
+            <input type="date" id="axTo" onchange="_axDateEdited()" style="font-size:13px;padding:6px 8px;border:1px solid var(--border2);border-radius:6px;background:var(--bg2);color:var(--text)">
+          </div>
+          <div id="axPreview" style="font-size:11px;color:var(--text2);margin-top:8px"></div>
+        </div>
+      </div>
+      <div style="margin:16px 0 0;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:11px;color:var(--text2);line-height:1.7">
+        <b>入るもの（CSV＋説明書 README）</b>：商品マスタ／商品別・日別（売上・広告・入札価格・PR料率）／順位（広告・SEO）／入札価格・PR料率を変えた日／ショップ全体の日別・月別／商品別・月別／変更記録／セール期間／元データ（Ycheck が持っているデータそのまま・JSON）<br>
+        ZIPをそのままGPTに渡して「README を読んでから分析して」と頼むと、列の意味が伝わります。
+      </div>
+      <div style="margin-top:16px">
+        <button type="button" id="axBtn" onclick="_axDownload()" style="font-size:14px;font-weight:800;padding:9px 22px;border-radius:8px;border:none;background:#0f766e;color:#fff;cursor:pointer;white-space:nowrap;font-family:inherit">⬇ ZIPをダウンロード</button>
+      </div>
+      <div id="axMsg" style="font-size:12px;font-weight:700;margin-top:10px;word-break:break-all"></div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
