@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1115 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1116 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5463,6 +5463,14 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .yd-tbl td.yd-nm { font-family:'Noto Sans JP', sans-serif; font-weight:400; font-size:12px; color:var(--text); }
 /* 【v1.1115】分析用データのボタン（§501）。画面の幅が 1620px 以下のときは字を隠して印だけにする（ヘッダーが2行に折り返さないように。説明は title） */
 @media (max-width: 1620px) { #btnAnalysisExport .ax-lbl { display:none; } #btnAnalysisExport svg { margin-right:0 !important; } }
+/* 【v1.1116】商品画像の操作の説明を、日別（「日付を指定」の右）と商品一覧（「赤商品」の右）にも置く（§502）。箱は月別の .yt-guide と同じ */
+.yt-right .yd-guide { margin-right:auto; margin-left:6px; flex:0 1 auto; }
+.yt-right:has(.yd-guide) .yt-pins { flex-shrink:8; }   /* 狭いときは、説明より先に選択枠を縮める */
+.cmp-guide { flex:0 0 auto; padding-top:3px; padding-bottom:3px; }
+/* 狭い画面：見出しの字「商品画像」を隠してマウスの印だけにする（ツールバーが2行に増えないように）。もっと狭いとき・日付欄が出ているときは日別の説明を隠す（行の title に同じ説明がある） */
+@media (max-width: 1700px) { .yd-guide .yt-guide-t, .cmp-guide .yt-guide-t { display:none; } .yd-guide .yt-guide-h, .cmp-guide .yt-guide-h { padding-right:8px; } .yd-guide.yd-guide-pick { display:none; } }
+@media (max-width: 1500px) { .yd-guide { display:none; } }
+#cmpArea [data-cmpimg] { cursor:pointer; }
 </style>
 </head>
 <body>
@@ -5514,7 +5522,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1115</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1116</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -6529,6 +6537,11 @@ img.yf-link:hover{outline:2px solid #0f766e}
           <button id="cmpCGreen"  class="mbtn" type="button" onclick="cmpToggleColor('green')">緑商品</button>
           <button id="cmpCYellow" class="mbtn" type="button" onclick="cmpToggleColor('yellow')">黄色商品</button>
           <button id="cmpCRed"    class="mbtn" type="button" onclick="cmpToggleColor('red')">赤商品</button>
+          <!-- 【v1.1116】商品画像の操作の説明（寄与度トップ20と同じ箱・§502） -->
+          <span class="yt-guide cmp-guide" title="商品画像の操作&#10;クリック：この商品の線だけを表示（もう一度で戻す。行のどこを押しても同じ）&#10;ダブルクリック：商品-調整を表示（マウスの戻るボタンで戻る）">
+            <span class="yt-guide-h"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="1.5" width="8" height="13" rx="4"/><path d="M8 1.5v4.5"/></svg><span class="yt-guide-t">商品画像</span></span>
+            <span class="yt-guide-b"><span><b>クリック</b>：この商品の線だけ表示</span><span><b>ダブルクリック</b>：商品-調整を表示</span></span>
+          </span>
           <div class="cmp-legend">
             <span style="font-weight:600">売上 前期比</span>
             <span><span class="sw" style="background:#2563eb"></span>上昇</span>
@@ -22827,7 +22840,7 @@ function renderCompare(){
       const im=p.img?'<img src="'+esc(p.img)+'" style="width:'+S.imgSz+'px;height:'+S.imgSz+'px;object-fit:contain;border-radius:4px" onerror="this.style.display=\'none\'">':'<div style="width:'+S.imgSz+'px;height:'+S.imgSz+'px;background:var(--surface2);border-radius:4px"></div>';
       const foc=(cmpFocus===p.code);
       h+='<div onclick="cmpSetFocus(\''+esc(p.code)+'\')" style="display:flex;height:'+rowH+'px;align-items:center;border-bottom:1px solid var(--border);cursor:pointer;'+(foc?'background:#fef9c3;':'')+'">'
-        +'<div style="width:'+S.imgBox+'px;display:flex;justify-content:center">'+im+'</div>'
+        +'<div data-cmpimg="'+esc(p.code)+'" title="ダブルクリック：商品-調整を表示" style="width:'+S.imgBox+'px;display:flex;justify-content:center;align-items:center;align-self:stretch">'+im+'</div>'   /* 【v1.1116】画像のダブルクリック＝商品-調整（§502） */
         +'<div style="'+nameFlex+'padding-left:10px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-width:0">'
           +'<div ondblclick="cmpSelName(this,event)" title="'+esc(p.name)+((_cmpParentSet&&_cmpParentSet.has(p.code))?'（親子商品）':'')+'" style="font-size:'+S.nameF+'px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;user-select:text;-webkit-user-select:text;line-height:1.15">'+((_cmpParentSet&&_cmpParentSet.has(p.code))?'<span title="親子商品（親商品）" style="display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;border-radius:3px;background:#16a34a;margin-right:5px;position:relative;top:2px;flex:none"><svg viewBox="0 0 20 20" style="width:0.82em;height:0.82em;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M3 5 L7 5 L13 15 L17 15"/><path d="M3 15 L7 15 L13 5 L17 5"/><polyline points="14.5,2.5 17,5 14.5,7.5"/><polyline points="14.5,12.5 17,15 14.5,17.5"/></svg></span>':'')+esc(p.name)+'</div>'
           +'<div onclick="event.stopPropagation()" ondblclick="cmpSelName(this,event)" title="'+esc(p.code)+'" style="font-size:'+Math.max(9,Math.round(S.nameF*0.72))+'px;color:var(--text3);font-family:\'DM Mono\',ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1;margin-top:1px;cursor:text;user-select:text;-webkit-user-select:text">'+esc(p.code)+'</div>'
@@ -23284,7 +23297,12 @@ function _ytRenderBar(P) {
   const guide = '<span class="yt-guide" title="' + escapeHtml('商品画像の操作\n' + (_ytFocus ? '' : 'クリック：選択枠に入れる（もう一度で外す）\n') + 'ダブルクリック：商品-調整を表示（マウスの戻るボタンで戻る）') + '">'
     + '<span class="yt-guide-h"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="1.5" width="8" height="13" rx="4"/><path d="M8 1.5v4.5"/></svg>' + (_day ? '商品の行' : '商品画像') + '</span>'
     + '<span class="yt-guide-b">' + _gL.map(x => '<span>' + x + '</span>').join('') + '</span></span>';
-  h += '<span class="yt-right">' + (_day ? '' : guide) + (chips ? '<span class="yt-pins">' + chips + '</span>' : '')
+  // 【v1.1116】日別にも、商品画像の操作の説明を出す（本人指定・§502）。置き場所は「日付を指定」のすぐ右（.yt-right の先頭に入れ、margin-right:auto で左へ寄せる）。
+  //   絞込中（1商品だけの表示）は行を選べないので出さない。「日付を指定」で日付欄が出ているときは yd-guide-pick（狭い画面では隠す）
+  const dayGuide = (_day && !_ytDayFocus) ? '<span class="yt-guide yd-guide' + (_ytDayCmp === 'pick' ? ' yd-guide-pick' : '') + '" title="' + escapeHtml('商品画像の操作\nクリック：選択枠に入れる（もう一度で外す）\nダブルクリック：商品-調整を表示（マウスの戻るボタンで戻る）') + '">'
+    + '<span class="yt-guide-h"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="1.5" width="8" height="13" rx="4"/><path d="M8 1.5v4.5"/></svg><span class="yt-guide-t">商品画像</span></span>'
+    + '<span class="yt-guide-b"><span><b>クリック</b>：選択枠に入れる</span><span><b>ダブルクリック</b>：商品-調整を表示</span></span></span>' : '';
+  h += '<span class="yt-right">' + (_day ? dayGuide : guide) + (chips ? '<span class="yt-pins">' + chips + '</span>' : '')
     + '<button type="button" class="ytb yt-export" data-ytact="export" title="' + (_day ? '今表示している日別（指標ごとの下げた／上げた商品・10位まで）をCSVで保存' : '今表示している寄与度トップ（指標・今月と比較月・20位まで）をCSVで保存') + '">⬇ エクスポート</button></span>';
   bar.innerHTML = h;
 }
@@ -23545,6 +23563,17 @@ document.addEventListener('dblclick', (e) => {
   // 【v1.1083】商品画像のダブルクリック → 商品モーダルの「商品-調整」（マウスの戻るボタンで全-比較に戻る・本人指定・§469）
   if (e.target.closest('#ytArea .yt-imgbox')) { _ytOpenAdjModal(t.dataset.code); return; }
   try { _zdSeoOpenGraph(t.dataset.code); } catch (er) {}   // 画像以外（数字など）は今までどおり 商品-グラフ
+});
+// 【v1.1116】商品一覧：商品画像のダブルクリック → 商品-調整（寄与度トップ20の画像と同じ動き・本人指定・§502）
+//   ★dblclick イベントは使えない：1回目のクリックで行の選択（cmpSetFocus）が走り、表を作り直すので、2回目は別の要素になり dblclick が来ない。
+//     そこで click を数える（同じ商品の画像を 450ms 以内に2回）。行の選択は「入って外れる」ので元のまま。
+let _cmpImgLast = { c: '', t: 0 };
+document.addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('[data-cmpimg]');   // ★'#cmpArea …' と書かない：行の onclick が先に表を作り直すので、ここに来たとき押された要素はもう画面から外れている
+  if (!t || !t.dataset.cmpimg) { _cmpImgLast = { c: '', t: 0 }; return; }
+  const c = t.dataset.cmpimg, now = Date.now();
+  if (_cmpImgLast.c === c && now - _cmpImgLast.t < 450) { _cmpImgLast = { c: '', t: 0 }; _ytOpenAdjModal(c); }
+  else _cmpImgLast = { c: c, t: now };
 });
 // 【v1.1083】商品モーダル（商品-調整）を開き、ブラウザの履歴を1つ積む → マウスの戻るボタン（＝ブラウザの戻る）でモーダルだけ閉じて全-比較に戻る（§469）
 //   ✕・Esc・保存して閉じる などで閉じたときは、積んだ履歴を1つ戻して消す（戻るを押しても前のページへ飛ばないように）
@@ -23826,7 +23855,7 @@ function renderYtTopDay() {
   const oya = code => (parentSet && parentSet.has(code)) ? '<span class="yd-oya" title="' + esc('親子（' + parentSet.get(code).length + '商品の合算）\n' + parentSet.get(code).join('\n')) + '">×' + parentSet.get(code).length + '</span>' : '';
   const row = (mt, x, i, isDn, mx) => {
     const name = _ytName(x.code), img = _ytImg(x.code);
-    return '<tr class="yt-tile" data-code="' + esc(x.code) + '" title="' + esc(x.code + '　' + name) + '&#10;クリック：選択枠に入れる（もう一度で外す）">'
+    return '<tr class="yt-tile" data-code="' + esc(x.code) + '" title="' + esc(x.code + '　' + name) + '&#10;クリック：選択枠に入れる（もう一度で外す）&#10;ダブルクリック：商品-調整を表示">'
       + '<td class="yd-rk">' + (i + 1) + '</td>'
       + '<td class="yd-im">' + (img ? '<img src="' + esc(img) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') + '<button type="button" class="yd-fbtn" data-ytdf="' + esc(x.code) + '" data-k="' + mt.k + '" data-side="' + (isDn ? 'dn' : 'up') + '" title="この商品だけを表示（この日の全部の指標を一覧で見る）">絞込</button></td>'
       + '<td class="yd-cd">' + esc(x.code) + oya(x.code) + '</td>'
@@ -23834,10 +23863,10 @@ function renderYtTopDay() {
       + '<td class="yd-v">' + fmtV(mt, x.a) + '</td><td class="yd-v yd-b">' + fmtV(mt, x.b) + '</td>'
       + '<td class="yd-d" style="color:' + colOf(mt, isDn) + '">' + fmtD(mt, x.d) + '</td>'
       + '<td class="yd-br"><span class="yd-bar"><i style="width:' + Math.max(2, Math.round(Math.abs(x.d) / mx * 100)) + '%;background:' + barOf(mt, isDn) + '"></i></span></td>'
-      + '<td class="yd-ck"><button type="button" class="yd-dt" data-ytdd="' + esc(x.code) + '" title="商品-調整を表示（マウスの戻るボタンでここに戻る）">詳細</button></td></tr>';
+      + '</tr>';   /* 【v1.1116】「詳細」ボタン（確認の列）はやめた。商品-調整は行のダブルクリックで開く（本人「日別の詳細ボタンは消していいや」・§502） */
   };
-  const colHead = mt => '<colgroup><col style="width:32px"><col style="width:52px"><col style="width:180px"><col><col style="width:100px"><col style="width:100px"><col style="width:110px"><col style="width:80px"><col style="width:58px"></colgroup>'   /* 【v1.1112】ADcheck の大きさに（§498） */
-    + '<thead><tr><th>#</th><th>画像</th><th>商品コード</th><th>商品名</th><th>当日</th><th>' + (BS.avg ? '平均' : '比べる日') + '</th><th>' + (mt.type === 'amt' ? (BS.avg ? '平均との差' : '比べる日との差') : '店全体への影響') + '</th><th></th><th>確認</th></tr></thead>';
+  const colHead = mt => '<colgroup><col style="width:32px"><col style="width:52px"><col style="width:180px"><col><col style="width:100px"><col style="width:100px"><col style="width:110px"><col style="width:80px"></colgroup>'   /* 【v1.1112】ADcheck の大きさに（§498） */
+    + '<thead><tr><th>#</th><th>画像</th><th>商品コード</th><th>商品名</th><th>当日</th><th>' + (BS.avg ? '平均' : '比べる日') + '</th><th>' + (mt.type === 'amt' ? (BS.avg ? '平均との差' : '比べる日との差') : '店全体への影響') + '</th><th></th></tr></thead>';
   const cmpLbl = BS.avg ? '平均' : _ytDayLbl(BS.dates[0] || day, false);
   const calTxt = c => c.ok ? 'PR実測で補正' : 'PR推定のまま';
   let html = '<div class="yd-info">'
@@ -24028,6 +24057,7 @@ function _ycCmpOpenMonth(ym, ev, noPush) {
 }
 let _ytModalPopAt = 0;   // 商品-調整モーダルを「戻る」で閉じたとき（その popstate では画面を戻さない）
 window.addEventListener('popstate', function (e) {
+  if (window._ytModalSkipPop) { window._ytModalSkipPop = false; return; }   // 【v1.1116】商品-調整のモーダルを ✕・Esc・保存して閉じる で閉じたときの「戻る」（§502）
   const st = e.state && e.state.ycNav; if (!st) return;
   if (Date.now() - _ytModalPopAt < 80) return;
   try {
@@ -30153,7 +30183,11 @@ function closeProductEditModal() {
   $('#peImageFile').value = '';
   peImageState = { customImage: null, imageDeleted: false };
   // 【v1.1083】全-比較の画像ダブルクリックで開いたときに積んだ履歴を、✕・Esc などで閉じたら1つ戻して消す（§469）
-  try { if (typeof _ytModalHist !== 'undefined' && _ytModalHist) { _ytModalHist = false; history.back(); } } catch (e) {}
+  //   【v1.1116】このとき出る popstate では、全-比較の表示を戻さない（window._ytModalSkipPop）。
+  //     戻った先の履歴に「全-月別データなどの → から来た」等の記録（ycNav）があると、それをもう一度開き直して
+  //     表が先頭（総売上）に戻り、絞込も外れていた（本人「モーダルを閉じると、選択項目が左端の総売上にもどってしまう　固定して」・§502）。
+  //     マウスの戻るボタンで閉じたときは _ytModalPopAt が同じ役目をしている（v1.1107）。
+  try { if (typeof _ytModalHist !== 'undefined' && _ytModalHist) { _ytModalHist = false; window._ytModalSkipPop = true; setTimeout(function () { window._ytModalSkipPop = false; }, 1500); history.back(); } } catch (e) {}
 }
 
 // 【v154】トースト通知。右下にスライドイン→2秒後フェードアウト→DOMから除去。
