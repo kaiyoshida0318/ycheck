@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1121 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1122 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5690,6 +5690,11 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .spi-drop.spi-drop-s { padding:8px; margin-bottom:8px; }
 /* 本物のバリエーション名は長い（サイズ：20mm / カラー：01-ブラック）ので、バリエーション名の列を広げた。決まった幅の列が約 1110px → 1460px より狭い画面は横スクロール */
 .sp-v:not(.sp-pv):not(.sp-in) { min-width:1460px; }
+/* ==================== 【v1.1122】基礎情報インポート：商品データが主・オプションデータは足すもの（§508） ==================== */
+.spi-must, .spi-opt { display:inline-block; margin-left:8px; font-size:10px; font-weight:700; padding:1px 7px; border-radius:9px; vertical-align:1px; }
+.spi-must { background:#0891b2; color:#fff; }
+.spi-opt { background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1; }
+.sp-mnote.spi-info { background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; color:#0c4a6e; }
 </style>
 </head>
 <body>
@@ -5741,7 +5746,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1121</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1122</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -35312,6 +35317,7 @@ async function _axDownload() {
 //   【v1.1120】親子（送り込みの代表コード＝state.productMeta[商品コード].repCode。ほかの画面と同じ結びつけ）を、粗利の画面にも使う（§506）：
 //     親と子をいつも隣に並べる（親が上・子は商品コード順）。並べかえは、セット（親子）の合計の数字でする。_kbFamOrder を参照。
 //   【v1.1121】基礎情報インポートを、本物の「オプションデータ」CSV（option….csv）に合わせて作り直した（§507）。v に bp・o、costConf に optCsvAt が増えた。
+//   【v1.1122】本物の商品データ CSV（data….csv）で確かめた：商品データだけでセットと価格が入る。オプションデータは、個別商品コードごとの価格のために足す（§508）。
 // ════════════════════════════════════════════════════════════════
 var _ZK_URL = 'https://eqtvkoofzyingjcvksmr.supabase.co', _ZK_EMAIL = 'zaikokingaku-keisan-kun@zaikokingaku-keisan-kun.com', _ZK_SITE = 'https://kaiyoshida0318.github.io/zaikokingaku-keisan-kun/';
 var _zk = { client: null, data: null, err: '', needKey: false, loading: false };
@@ -35551,7 +35557,7 @@ function renderSkuPrice() {
     + '<span class="mi-srch"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.8"></circle><path d="M10.4 10.4L14.5 14.5"></path></svg><input type="text" id="spSearch" title="商品コード・商品名・個別商品コードで探す" placeholder="商品コード・商品名・個別商品コード" value="' + _spEsc(_spQ) + '" oninput="_spQ=this.value;_spRenderKeep()"></span>'
     + '<button class="sp-bulk bh-btn" onclick="_bhOpen()" title="在庫金額計算くんに無い中身（袋・ケースなど）の原価を、ここで入れる">📦 備品登録' + (Object.keys(_bhMap()).length ? ' <b>' + Object.keys(_bhMap()).length + '</b>' : '') + '</button>'
     + '<button class="sp-bulk mc-btn' + (_spBulk ? ' on' : '') + '" onclick="_mcBulkToggle()" title="全部のセットの販売価格と、全部の中身の原価を入力欄にして、続けて入れる（原価があるところを変えると上書き）">✏️ 原価・販売価格の一括入力' + (Object.keys(_mcMap()).length ? ' <b>' + Object.keys(_mcMap()).length + '</b>' : '') + '</button>'
-    + '<button class="sp-bulk" onclick="_spImpOpen()" title="ストアクリエイターPro の オプションデータ CSV（個別商品コード・バリエーション）と、商品データ CSV（販売価格）を入れる">⬆ 基礎情報インポート</button><button class="sp-bulk" onclick="_neImpOpen()" title="NEセット商品データインポート（セット商品の中身＝商品コード × 数量を入れる）">⬆ NEセットインポート</button>'
+    + '<button class="sp-bulk" onclick="_spImpOpen()" title="ストアクリエイターPro の 商品データ CSV（個別商品コード・バリエーション・販売価格）を入れる。個別商品コードごとの価格は、オプションデータ CSV も一緒に">⬆ 基礎情報インポート</button><button class="sp-bulk" onclick="_neImpOpen()" title="NEセット商品データインポート（セット商品の中身＝商品コード × 数量を入れる）">⬆ NEセットインポート</button>'
     + '<button class="sp-bulk gc-btn' + (_fp > 0 ? '' : ' gc-btn-no') + '" onclick="_gcOpen()" title="粗利の計算に使う、手数料の％と、1つあたりの円（NE など）を入れる（全商品に共通）">⚙ 手数料の条件 <b>' + (_fp > 0 ? _fp + '%' : 'まだ') + '</b></button>'
     + '</div><div class="sp-bar sp-bar2">'
     + '<span class="sp-lbl" title="商品ごと。入力済＝全部のセットの原価が出ている商品">商品</span><span class="sp-grp' + (_spView === 'prod' ? ' sp-grp-on' : ' sp-grp-off') + '">' + btn(_spView === 'prod' && _spFilter === 'all', '全部 ' + nAll, "_spPickView('prod','all')") + btn(_spView === 'prod' && _spFilter === 'done', '入力済 ' + nDone, "_spPickView('prod','done')") + btn(_spView === 'prod' && _spFilter === 'todo', 'まだ ' + (nAll - nDone), "_spPickView('prod','todo')") + '</span>'
@@ -35716,8 +35722,8 @@ function _spZkBar() {
   else if (_zk.err) s = '<span class="sc-st ng" title="' + _spEsc(_zk.err) + '">在庫金額計算くんにつながりません：' + _spEsc(_zk.err.slice(0, 60)) + '</span><button class="sc-b" onclick="_zkLoad(true)">もう一度</button><button class="sc-b" onclick="_zkKeyOpen()">🔑 キー</button>';
   else s = '<span class="sc-st">在庫金額計算くん：まだ読んでいません</span><button class="sc-b" onclick="_zkLoad(false)">読む</button>';
   return '<div class="sc-zk" id="spZk">' + s + '<span style="flex:1"></span><span class="sc-st" style="font-size:11px">'
-    + (OA ? 'オプションデータ：' + _neWhen(OA.at) + ' に入れた（' + (OA.n || 0) + '商品・' + (OA.sets || 0).toLocaleString() + 'セット）' : 'オプションデータ：まだ') + '　｜　'
     + (I ? '商品データ：' + _neWhen(I.at) + ' に入れた（' + (I.n || 0) + '商品）' : '<span' + (OA ? ' style="color:#c2410c;font-weight:700" title="販売価格を入れるには、基礎情報インポートで 商品データ（data….csv）を入れてください"' : '') + '>商品データ：まだ</span>') + '　｜　'
+    + (OA ? 'オプションデータ：' + _neWhen(OA.at) + ' に入れた（' + (OA.n || 0) + '商品・' + (OA.sets || 0).toLocaleString() + 'セット）　｜　' : '')
     + (G ? 'NEセット商品データ：中身が入っているセット <b>' + _spNeCount().toLocaleString() + '</b>（最後に入れたのは ' + _neWhen(G.at) + '・' + G.n + 'セットの CSV）' : 'NEセット商品データ：まだ入れていません') + '</span></div>';
 }
 /* 【v1.1117】在庫金額計算くんの部品（zaiko-cost.js v1 そのまま。ADcheck v1.1702 の index.html L3131–3453 と同じもの。ここは書きかえない） */
@@ -36090,21 +36096,24 @@ function _kbReadFile(file, need, cb) {
   rd.readAsArrayBuffer(file);
 }
 
-/* ════ 基礎情報インポート（Yahoo!ショッピング：ストアクリエイターPro の オプションデータ CSV ＋ 商品データ CSV）════
-   【v1.1121】本物の「オプションデータ」CSV（option….csv）に合わせて作り直した（§507）。2つの CSV を、どちらからでも・一緒にでも入れられる（列の名前で見分ける）。
+/* ════ 基礎情報インポート（Yahoo!ショッピング：ストアクリエイターPro の 商品データ CSV ＋ オプションデータ CSV）════
+   【v1.1122】本物の2つの CSV（data202612081446.csv・option202612081446.csv）を突き合わせて決めた（§508）：
+     ・**商品データ（data….csv）だけで、セット（個別商品コード・バリエーション名）と、商品の販売価格が全部入る**。
+       sub-code の列＝「サイズ:20mm#カラー:01-ブラック=wb-26-01-20mm-01-set&…」。これを読んだ結果は、オプションデータの 3,552セットと1つ残らず同じだった。
+     ・オプションデータ（option….csv）にしか無いのは、**個別商品コードごとの価格（subcode-price）**だけ（16商品・68セット）。
+       商品データの price は、その商品の中で一番高い価格（例：si-26-08-6set は price 3,280・subcode-price 2,980／3,080／3,280）。
+     → 商品データが主。オプションデータは「個別商品コードごとに価格を変えている商品」のために、足して入れる（任意）。2つ一緒でも、1つずつでも入れられる（列の名前で見分ける）。
 
-   ① オプションデータ（商品管理 → オプションデータ → ダウンロード。option….csv）… セット（個別商品コード・バリエーション）
-      1行＝1つの個別商品コード。使う列：code（商品コード）・sub-code（個別商品コード）・option-name-1／option-value-1・option-name-2／option-value-2・
-      etc-options（3つ目からのオプション。「名前 値」）・subcode-price（その個別商品コードだけの価格。ほとんどの行は空）・name
+   ① 商品データ（商品管理 → 商品データ → ダウンロード）… 使う列：code・sub-code・price（・sale-price があれば特価を使う）・name
+      ・sub-code が空の商品は、商品コードで1セット（単品ルール）
+   ② オプションデータ（商品管理 → オプションデータ → ダウンロード）… 1行＝1つの個別商品コード。
+      使う列：code・sub-code・option-name-1／option-value-1・option-name-2／option-value-2・etc-options（3つ目からのオプション。「名前 値」）・subcode-price・name
       ・sub-code が空の行（個別商品コードを持たないオプション。例：「魔法のテープの追加 あり／なし」）は、セットにしない
-      ・オプションデータに出てこない商品は、さわらない（オプションが無い商品＝商品コードで1セット、のまま）
-   ② 商品データ（商品管理 → 商品データ → ダウンロード。data….csv）… 販売価格
-      使う列：code・price（通常販売価格）・sale-price（特価。入っていればこちら）・name。★本物の data….csv ではまだ確かめていない
-      ・sub-code の列（「オプション名:選択肢#…=個別商品コード」を & でつなぐ形）は、オプションデータを一度も入れていないときだけ、セットを作るのに使う
 
-   販売価格の決め方（セットごと）：
-     1. オプションデータの subcode-price が入っている → その価格（v.o にしるし。商品データの価格では上書きしない）
-     2. 商品データを一緒に入れた → その商品の価格（sale-price → price）。v.bp にも持つ
+   セットの形：オプションデータにあればそれ → 商品データの sub-code → 商品データにあって sub-code が空なら1セット → どちらの CSV にも無い商品は、さわらない
+   販売価格（セットごと）：
+     1. オプションデータの subcode-price → その価格（v.o にしるし）。オプションデータを入れなかったときは、前に入れた subcode-price の価格を、同じ個別商品コードで引き継ぐ
+     2. 商品データの価格（sale-price → price）。v.bp にも持つ
      3. 前に入れた商品の価格（v.bp）→ 4. 同じ個別商品コードの今の価格 → 5. 無ければ 0（「価格まだ」）
    保存：state.sku[商品コード].v = { ax, s, y, ne, bp（その商品の価格・あれば）, o（subcode-price の価格のセットに 1・あれば） }
    ・NE の中身は、個別商品コードで引き継ぐ（並びが変わっても消えない）。送料（gp）はそのまま残す
@@ -36172,7 +36181,6 @@ function _spImpParse(txt, fname) {
 /* 読んだ CSV（src.opt・src.item）から、入れる中身を組み立てる */
 function _spImpBuild(src) {
   var O = src.opt, I = src.item, st = _sp30(), M = state.master || {}, list = [], nOut = 0, all = {};
-  var optEver = !!O || !!_kbConf().optCsvAt;
   if (O) Object.keys(O.by).forEach(function (c) { all[c] = 1; }); if (I) Object.keys(I.by).forEach(function (c) { all[c] = 1; });
   var T = { own: 0, base: 0, kept: 0, none: 0 };
   Object.keys(all).forEach(function (lc) {
@@ -36182,7 +36190,8 @@ function _spImpBuild(src) {
     var it = I && I.by[lc], op = O && O.by[lc], base = (it && it.price > 0) ? it.price : ((old && old.bp > 0) ? old.bp : null), fromCsv = !!(it && it.price > 0);
     var subs = null;
     if (op && op.subs.length) subs = op.subs.map(function (s) { return { y: s.y, opts: s.opts, sp: s.sp }; });
-    else if (!O && it && !optEver && it.subs.length) subs = it.subs.map(function (s) { return { y: s.y, opts: s.opts, sp: 0 }; });
+    else if (!op && it && it.subs.length) subs = it.subs.map(function (s) { var o = oBy[String(s.y).toLowerCase()]; return { y: s.y, opts: s.opts, sp: (!O && o && o.own) ? o.p : 0 }; });   /* 【v1.1122】商品データの sub-code から作る。オプションデータを入れなかったときは、前の subcode-price の価格を引き継ぐ */
+    else if (!op && it) subs = null;   /* 商品データにあって sub-code が空 → 商品コードで1セット */
     else if (!op && old && old.y) {   /* セットの形は今のまま（価格だけ入れ直す） */
       var ax = old.ax || []; subs = old.s.map(function (r, i) { var opts = []; for (var j = 0; j < r.length - 1; j++) if (r[j] >= 0 && ax[j] && ax[j].v[r[j]] != null) opts.push({ k: ax[j].k, v: ax[j].v[r[j]] }); return { y: old.y[i] || '', opts: opts, sp: (old.o && old.o[i]) ? (+r[r.length - 1] || 0) : 0 }; });
     }
@@ -36202,9 +36211,12 @@ function _spImpBuild(src) {
   });
   /* 件数チェック（商品データを入れたときだけ）：直近30日に売れているのに 商品データ に無い商品 */
   var lost = I ? Object.keys(st.m).filter(function (c) { var ret = false; try { ret = isRetired(c); } catch (e) {} return st.m[c].sa > 0 && M[c] && !ret && !I.by[c]; }) : [];
+  /* 【v1.1122】少しだけ足りないとき（販売をやめたばかりの商品が、直近30日に売れている）は、止めないで知らせるだけ。止めるのは、5商品以上で、売れている商品の3%以上が足りないとき */
+  var nSold = Object.keys(st.m).filter(function (c) { return st.m[c].sa > 0 && M[c]; }).length, few = [];
+  if (lost.length && lost.length < Math.max(5, Math.ceil(nSold * 0.03))) { few = lost; lost = []; }
   var cnt = { new: 0, up: 0, eq: 0 }; list.forEach(function (x) { cnt[x.st]++; });
-  return { src: src, file: [O && O.file, I && I.file].filter(Boolean).join(' ＋ '), list: list, nCsv: Object.keys(all).length, nOut: nOut, lost: lost, cnt: cnt, T: T, nSet: list.reduce(function (n, x) { return n + x.nSet; }, 0), force: false,
-    nBad: I ? I.nBad : 0, nNoPrice: I ? I.nNoPrice : 0, nSale: I ? I.nSale : 0 };
+  return { few: few, src: src, file: [O && O.file, I && I.file].filter(Boolean).join(' ＋ '), list: list, nCsv: Object.keys(all).length, nOut: nOut, lost: lost, cnt: cnt, T: T, nSet: list.reduce(function (n, x) { return n + x.nSet; }, 0), force: false,
+    nBad: I ? I.nBad : 0, nNoPrice: I ? I.nNoPrice : 0, nSale: I ? I.nSale : 0, nOwnP: list.filter(function (x) { return x.V.o; }).length };
 }
 /* 1つの CSV を読んで、入れる中身まで作る（前の形のまま。テストと、1ファイルだけ入れるとき用） */
 function _spImpRead(txt, fname) { var P = _spImpParse(txt, fname); if (P.err) return { err: P.err }; var src = { opt: null, item: null }; src[P.kind] = P; return _spImpBuild(src); }
@@ -36233,15 +36245,15 @@ function _spImpRender() {
   var m = document.getElementById('spImp'); if (!m) return; var R = _spImp, C = _kbConf(), I = C.itemCsvAt, OA = C.optCsvAt;
   var drop = function (big) {
     return '<label class="spi-drop' + (big ? '' : ' spi-drop-s') + '" ondragover="event.preventDefault();this.classList.add(\'ov\')" ondragleave="this.classList.remove(\'ov\')" ondrop="event.preventDefault();this.classList.remove(\'ov\');_spImpFiles(event.dataTransfer.files)">'
-      + '<input type="file" accept=".csv,text/csv" multiple style="display:none" onchange="_spImpFiles(this.files)">' + (big ? '<div class="spi-dt">ここに CSV をドラッグ（2つ一緒でも、1つずつでも）</div><div class="spi-ds">または <u>ファイルを選ぶ</u>（option….csv ・ data….csv）</div>' : '<div class="spi-ds" style="margin:0">＋ もう1つの CSV を足す（ここにドラッグ、または <u>ファイルを選ぶ</u>）</div>') + '</label>';
+      + '<input type="file" accept=".csv,text/csv" multiple style="display:none" onchange="_spImpFiles(this.files)">' + (big ? '<div class="spi-dt">ここに CSV をドラッグ（2つ一緒でも、1つずつでも）</div><div class="spi-ds">または <u>ファイルを選ぶ</u>（data….csv ・ option….csv）</div>' : '<div class="spi-ds" style="margin:0">＋ もう1つの CSV を足す（ここにドラッグ、または <u>ファイルを選ぶ</u>）</div>') + '</label>';
   };
-  var h = '<div class="sp-mbox spi-box" style="width:860px"><div class="spi-hd"><div class="sp-mh" style="margin:0">基礎情報インポート<span class="spi-hs">Yahoo!ショッピングの オプションデータ・商品データ から、個別商品コード（セット）と販売価格を入れる</span></div><button class="spi-xx" onclick="_spImpClose()" title="閉じる">✕</button></div>';
+  var h = '<div class="sp-mbox spi-box" style="width:860px"><div class="spi-hd"><div class="sp-mh" style="margin:0">基礎情報インポート<span class="spi-hs">Yahoo!ショッピングの 商品データ（＋オプションデータ）から、個別商品コード（セット）と販売価格を入れる</span></div><button class="spi-xx" onclick="_spImpClose()" title="閉じる">✕</button></div>';
   if (!R || R.err) {
     h += '<div class="spi-how"><div class="spi-steps">'
       + '<div class="spi-st"><span class="spi-n">1</span><div>ストアクリエイターPro の<b>「商品・画像・在庫」→「商品管理」</b>を開く</div></div>'
-      + '<div class="spi-st"><span class="spi-n">2</span><div><b>「オプションデータ」の［ダウンロード］</b>を押す（option….csv）<div class="spi-chk">→ 商品コードの中の<b>個別商品コード・バリエーション</b>（色・サイズ・セット数など）が入ります。個別商品コードごとの価格（subcode-price）が入っていれば、その価格も入ります</div></div></div>'
-      + '<div class="spi-st"><span class="spi-n">3</span><div><b>「商品データ」の［ダウンロード］</b>を押す（data….csv）<div class="spi-chk">→ 商品ごとの<b>販売価格</b>（price。特価 sale-price が入っていれば特価）が入ります。項目を選ぶ画面が出たら、<b>code・price・sale-price</b> にチェック</div><div class="spi-tip">オプションデータには、ほとんどの商品の価格が入っていません。価格も入れるには、商品データも一緒に入れてください（あとからでも入れられます）</div></div></div>'
-      + '<div class="spi-st"><span class="spi-n">4</span><div>ダウンロードしたファイルを、下に入れる<div class="spi-tip">オプションが無い商品は、商品コードそのものを1つのセットとして入れます</div></div></div>'
+      + '<div class="spi-st"><span class="spi-n">2</span><div><b>「商品データ」の［ダウンロード］</b>を押す（data….csv）<span class="spi-must">これだけで入ります</span><div class="spi-chk">→ <b>個別商品コード・バリエーション</b>（色・サイズ・セット数など）と、商品ごとの<b>販売価格</b>が入ります。項目を選ぶ画面が出たら、<b>code・sub-code・price</b> にチェック（name もあれば使います）</div></div></div>'
+      + '<div class="spi-st"><span class="spi-n">3</span><div><b>「オプションデータ」の［ダウンロード］</b>を押す（option….csv）<span class="spi-opt">あれば一緒に</span><div class="spi-chk">→ <b>個別商品コードごとに価格を変えている商品</b>（例：枚数で価格がちがう）の、1つずつの価格が入ります。そういう商品が無ければ、要りません</div><div class="spi-tip">商品データの価格は、商品ごとに1つだけです。オプションデータを入れないと、価格を変えているセットも、全部その商品の価格（一番高い価格）になります</div></div></div>'
+      + '<div class="spi-st"><span class="spi-n">4</span><div>ダウンロードしたファイルを、下に入れる（2つ一緒でも、商品データだけでも）<div class="spi-tip">個別商品コードが無い商品は、商品コードそのものを1つのセットとして入れます</div></div></div>'
       + '</div></div>' + drop(true)
       + (R && R.err ? '<div class="spi-err">' + R.err + '</div>' : '')
       + ((I || OA) ? '<div class="sp-mmsg" style="margin-top:8px;color:#64748b">前に入れたデータ：' + (OA ? 'オプションデータ ' + _spEsc(OA.file || '') + '（' + _spEsc(OA.n || 0) + '商品・' + _neWhen(OA.at) + '）' : '') + (I && OA ? '　／　' : '') + (I ? '商品データ ' + _spEsc(I.file || '') + '（' + _spEsc(I.n || 0) + '商品・' + _neWhen(I.at) + '）' : '') + '</div>' : '')
@@ -36250,25 +36262,27 @@ function _spImpRender() {
     var block = R.lost.length && !R.force, S = R.src, O = S.opt, IT = S.item, T = R.T;
     var fileRow = function (ok, lb, txt, miss) { return '<div class="spi-f' + (ok ? ' ok' : '') + '"><span class="spi-fk">' + (ok ? '✓' : '—') + '</span><b>' + lb + '</b><span>' + (ok ? txt : miss) + '</span></div>'; };
     h += '<div class="spi-files">'
-      + fileRow(!!O, 'オプションデータ', O ? '📄 ' + _spEsc(O.file) + '　<b>' + O.nCode.toLocaleString() + '</b>商品・<b>' + O.nSet.toLocaleString() + '</b>個別商品コード' + (O.nOwn ? '（うち価格つき ' + O.nOwn.toLocaleString() + '）' : '') : '', 'まだ入れていません（セットの形は今のまま。価格だけ入れ直します）')
-      + fileRow(!!IT, '商品データ', IT ? '📄 ' + _spEsc(IT.file) + '　<b>' + IT.nCode.toLocaleString() + '</b>商品の販売価格' + (IT.nSale ? '（うち特価 ' + IT.nSale.toLocaleString() + '）' : '') : '', 'まだ入れていません（販売価格は、オプションデータの価格と、前に入れた価格だけ）')
+      + fileRow(!!IT, '商品データ', IT ? '📄 ' + _spEsc(IT.file) + '　<b>' + IT.nCode.toLocaleString() + '</b>商品（うち個別商品コードがある商品 ' + IT.nSubCol.toLocaleString() + '）' + (IT.nSale ? '・特価 ' + IT.nSale.toLocaleString() : '') : '', 'まだ入れていません（販売価格は、オプションデータの価格と、前に入れた価格だけ）')
+      + fileRow(!!O, 'オプションデータ', O ? '📄 ' + _spEsc(O.file) + '　<b>' + O.nCode.toLocaleString() + '</b>商品・<b>' + O.nSet.toLocaleString() + '</b>個別商品コード' + (O.nOwn ? '（うち価格つき ' + O.nOwn.toLocaleString() + '）' : '（個別商品コードごとの価格は、入っていません）') : '', IT ? '入れていません（要るのは、個別商品コードごとに価格を変えている商品があるときだけ）' : 'まだ入れていません')
       + '</div>' + (R.done ? '' : ((O && IT) ? '' : drop(false)))
       + (R.errs ? '<div class="spi-err">' + R.errs.join('<br>') + '</div>' : '')
       + '<div class="spi-sum"><span>入れる商品 <b>' + R.list.length.toLocaleString() + '</b>・<b>' + R.nSet.toLocaleString() + '</b>セット</span><span class="spi-b nw">🆕 新規 ' + R.cnt.new + '</span><span class="spi-b ch">✏️ 更新 ' + R.cnt.up + '</span><span class="spi-b eq">＝ 変わらず ' + R.cnt.eq + '</span>' + (R.nOut ? '<span class="spi-b eq" title="Ycheck の商品マスタに無い商品（売上がまだ無い商品など）と、削除済の商品は入れません">Ycheck に無い・削除済（入れない） ' + R.nOut + '</span>' : '') + '</div>'
       + '<table class="sp-tbl" style="margin-bottom:10px"><tbody>'
       + '<tr><td style="text-align:left">個別商品コードがある商品（色・サイズ・セット数など）</td><td><b>' + R.list.filter(function (x) { return x.V.y; }).length.toLocaleString() + '</b>商品</td></tr>'
       + '<tr><td style="text-align:left">個別商品コードが無い商品（商品コードを1セットとして入れる）</td><td><b>' + R.list.filter(function (x) { return !x.V.y; }).length.toLocaleString() + '</b>商品</td></tr>'
-      + '<tr><td style="text-align:left">販売価格：オプションデータの価格（subcode-price）</td><td><b>' + T.own.toLocaleString() + '</b>セット</td></tr>'
+      + '<tr><td style="text-align:left">販売価格：個別商品コードごとの価格（オプションデータの subcode-price' + (!O && T.own ? '。前に入れたものを引き継ぎ' : '') + '）</td><td><b>' + T.own.toLocaleString() + '</b>セット（' + R.nOwnP + '商品）</td></tr>'
       + '<tr><td style="text-align:left">販売価格：商品データの価格（price・sale-price）</td><td><b>' + T.base.toLocaleString() + '</b>セット</td></tr>'
       + (T.kept ? '<tr><td style="text-align:left">販売価格：前に入れた価格のまま</td><td><b>' + T.kept.toLocaleString() + '</b>セット</td></tr>' : '')
       + '<tr><td style="text-align:left">販売価格がまだ入らないセット（「価格まだ」）</td><td><b' + (T.none ? ' style="color:#c2410c"' : '') + '>' + T.none.toLocaleString() + '</b>セット</td></tr>'
       + '</tbody></table>'
-      + (T.none && !IT ? '<div class="spi-warn"><b>' + T.none.toLocaleString() + 'セット</b>の販売価格が入りません。オプションデータには、個別商品コードごとに価格を変えている商品の価格しか入っていないためです。<b>「商品データ」の CSV（data….csv）も入れると、販売価格が入ります</b>（上の「＋ もう1つの CSV を足す」。あとから商品データだけ入れても入ります）。</div>' : '')
+      + (IT && !O ? '<div class="sp-mnote spi-info" style="margin:0 0 8px">' + (T.own ? '個別商品コードごとの価格（' + R.nOwnP + '商品・' + T.own + 'セット）は、<b>前にオプションデータで入れた価格をそのまま</b>使います。その価格を変えたときは、オプションデータも入れてください。' : '商品データの価格は、商品ごとに1つです。<b>個別商品コードごとに価格を変えている商品があるときは、オプションデータ（option….csv）も入れてください</b>（上の「＋ もう1つの CSV を足す」）。入れないと、そのセットも全部その商品の価格になります。') + '</div>' : '')
+      + (T.none && !IT ? '<div class="spi-warn"><b>' + T.none.toLocaleString() + 'セット</b>の販売価格が入りません。オプションデータには、個別商品コードごとに価格を変えている商品の価格しか入っていないためです。<b>「商品データ」の CSV（data….csv）を入れると、販売価格が入ります</b>（上の「＋ もう1つの CSV を足す」。あとから商品データだけ入れても入ります）。</div>' : '')
       + (R.lost.length ? '<div class="spi-bad"><div class="spi-bad-h">⚠ 商品が足りません：直近30日に売れている <b>' + R.lost.length + '商品</b> が、商品データの CSV に入っていません（CSV は ' + IT.nCode + '商品）</div><div>絞り込んでダウンロードしていませんか？ 全部の商品を出して、ダウンロードし直してください。</div><div class="spi-bad-l">入っていない商品：' + R.lost.slice(0, 12).map(_spEsc).join('・') + (R.lost.length > 12 ? ' ほか' + (R.lost.length - 12) : '') + '</div><label class="spi-bad-ok"><input type="checkbox" ' + (R.force ? 'checked ' : '') + 'onchange="_spImp.force=this.checked;_spImpRender()"> わかっているので、このまま反映する（入っている商品だけ入れます）</label></div>' : '')
+      + (R.few && R.few.length ? '<div class="sp-mnote" style="margin:0 0 8px">直近30日に売れている <b>' + R.few.length + '商品</b>（' + R.few.map(_spEsc).join('・') + '）が、商品データに入っていません。販売をやめた商品なら、そのままで大丈夫です（その商品は、前のまま残ります）。</div>' : '')
       + (O && O.nNoSub ? '<div class="sp-mnote" style="margin:0 0 8px">オプションデータのうち <b>' + O.nNoSub + '行</b>は、個別商品コード（sub-code）が空なので、セットにしていません（個別商品コードを持たないオプション）。</div>' : '')
-      + (R.nBad ? '<div class="spi-warn">商品データの sub-code の中に、読めなかった書き方が <b>' + R.nBad + 'か所</b>あります。そのセットは入りません（オプションデータを入れれば、そちらから入ります）。</div>' : '')
+      + (R.nBad ? '<div class="spi-warn">商品データの sub-code の中に、読めなかった書き方が <b>' + R.nBad + 'か所</b>あります。そのセットは入りません（オプションデータも入れれば、そちらから入ります）。</div>' : '')
       + (IT && R.nNoPrice ? '<div class="spi-warn">商品データで、販売価格が空の商品が <b>' + R.nNoPrice + '</b>あります。</div>' : '')
-      + '<div class="sp-mnote" style="margin:0 0 8px">' + (IT ? '販売価格は CSV の価格に入れ直します（一括入力で手で直した価格は、CSV の価格に戻ります）。' : '') + 'NE の中身と送料は、そのまま残ります。オプションデータに出てこない商品のセットは、さわりません。</div>'
+      + '<div class="sp-mnote" style="margin:0 0 8px">' + (IT ? '販売価格は CSV の価格に入れ直します（一括入力で手で直した価格は、CSV の価格に戻ります）。' : '') + 'NE の中身と送料は、そのまま残ります。' + (IT ? '' : 'オプションデータに出てこない商品のセットは、さわりません。') + '</div>'
       + (R.done ? R.done : '') + _spLogHtml(R.log || _spImpLog(R), R.done ? '反映したもの（商品ごと）' : '反映すると（商品ごと）')
       + '<div class="spi-foot">' + (R.done ? '' : '<button class="spi-lnk" onclick="_spImp=null;_spImpSrc={opt:null,item:null};_spImpRender()">はじめからやり直す</button>') + '<span style="flex:1"></span><button class="sp-cancel" onclick="_spImpClose()">閉じる</button>'
       + (R.done || !R.list.length ? '' : '<button class="sp-ok" onclick="_spImpApply()"' + (block ? ' disabled title="上の赤い注意を確かめてください"' : '') + '>反映する</button>') + '</div>';
