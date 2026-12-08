@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1125 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1126 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5793,7 +5793,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1125</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1126</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -35367,6 +35367,7 @@ async function _axDownload() {
 //   【v1.1122】本物の商品データ CSV（data….csv）で確かめた：商品データだけでセットと価格が入る。オプションデータは、個別商品コードごとの価格のために足す（§508）。
 //   【v1.1124】スキップ（使わないセット）：一括入力で選ぶ。state.sku[商品コード].x = [小文字の個別商品コード]。スキップしたセットは表・数・粗利の計算から外す。上の段の右はしの「スキップ分」でまとめて見る・戻す（§510）。
 //   【v1.1125】粗利が出ない理由（送料がまだ）を粗利の画面に出す・送料が無くても原価と原価率は出す・一括入力で商品ごとの送料も入れられる（§511）。
+//   【v1.1126】名前：「原価・販売価格の一括入力」→「原価・販売価格・送料の一括入力」（§512）。
 // ════════════════════════════════════════════════════════════════
 var _ZK_URL = 'https://eqtvkoofzyingjcvksmr.supabase.co', _ZK_EMAIL = 'zaikokingaku-keisan-kun@zaikokingaku-keisan-kun.com', _ZK_SITE = 'https://kaiyoshida0318.github.io/zaikokingaku-keisan-kun/';
 var _zk = { client: null, data: null, err: '', needKey: false, loading: false };
@@ -35620,10 +35621,10 @@ function renderSkuPrice() {
   var h = '<div class="sp-wrap"><div class="sp-bar sp-bar1">'
     + '<span class="mi-srch"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.8"></circle><path d="M10.4 10.4L14.5 14.5"></path></svg><input type="text" id="spSearch" title="商品コード・商品名・個別商品コードで探す" placeholder="商品コード・商品名・個別商品コード" value="' + _spEsc(_spQ) + '" oninput="_spQ=this.value;_spRenderKeep()"></span>'
     + '<button class="sp-bulk bh-btn" onclick="_bhOpen()" title="在庫金額計算くんに無い中身（袋・ケースなど）の原価を、ここで入れる">📦 備品登録' + (Object.keys(_bhMap()).length ? ' <b>' + Object.keys(_bhMap()).length + '</b>' : '') + '</button>'
-    + '<button class="sp-bulk mc-btn' + (_spBulk ? ' on' : '') + '" onclick="_mcBulkToggle()" title="全部のセットの販売価格と、全部の中身の原価を入力欄にして、続けて入れる（原価があるところを変えると上書き）">✏️ 原価・販売価格の一括入力' + (Object.keys(_mcMap()).length ? ' <b>' + Object.keys(_mcMap()).length + '</b>' : '') + '</button>'
+    + '<button class="sp-bulk mc-btn' + (_spBulk ? ' on' : '') + '" onclick="_mcBulkToggle()" title="全部のセットの販売価格・全部の中身の原価・商品ごとの送料を入力欄にして、続けて入れる（原価があるところを変えると上書き）">✏️ 原価・販売価格・送料の一括入力' + (Object.keys(_mcMap()).length ? ' <b>' + Object.keys(_mcMap()).length + '</b>' : '') + '</button>'
     + '<button class="sp-bulk" onclick="_spImpOpen()" title="ストアクリエイターPro の 商品データ CSV（個別商品コード・バリエーション・販売価格）を入れる。個別商品コードごとの価格は、オプションデータ CSV も一緒に">⬆ 基礎情報インポート</button><button class="sp-bulk" onclick="_neImpOpen()" title="NEセット商品データインポート（セット商品の中身＝商品コード × 数量を入れる）">⬆ NEセットインポート</button>'
     + '<button class="sp-bulk gc-btn' + (_fp > 0 ? '' : ' gc-btn-no') + '" onclick="_gcOpen()" title="粗利の計算に使う、手数料の％と、1つあたりの円（NE など）を入れる（全商品に共通）">⚙ 手数料の条件 <b>' + (_fp > 0 ? _fp + '%' : 'まだ') + '</b></button>'
-    + '<span style="flex:1"></span><button class="sp-bulk sk-btn' + (_nSkip ? '' : ' sk-btn-0') + '" onclick="_skOpen()" title="スキップしたセット（使わないセット）をまとめて見る・戻す。スキップは「✏️ 原価・販売価格の一括入力」の中で選びます">⊘ スキップ分 <b>' + _nSkip.toLocaleString() + '</b></button>'
+    + '<span style="flex:1"></span><button class="sp-bulk sk-btn' + (_nSkip ? '' : ' sk-btn-0') + '" onclick="_skOpen()" title="スキップしたセット（使わないセット）をまとめて見る・戻す。スキップは「✏️ 原価・販売価格・送料の一括入力」の中で選びます">⊘ スキップ分 <b>' + _nSkip.toLocaleString() + '</b></button>'
     + '</div><div class="sp-bar sp-bar2">'
     + '<span class="sp-lbl" title="商品ごと。入力済＝全部のセットの原価が出ている商品">商品</span><span class="sp-grp' + (_spView === 'prod' ? ' sp-grp-on' : ' sp-grp-off') + '">' + btn(_spView === 'prod' && _spFilter === 'all', '全部 ' + nAll, "_spPickView('prod','all')") + btn(_spView === 'prod' && _spFilter === 'done', '入力済 ' + nDone, "_spPickView('prod','done')") + btn(_spView === 'prod' && _spFilter === 'todo', 'まだ ' + (nAll - nDone), "_spPickView('prod','todo')") + '</span>'
     + '<span class="sp-lbl" title="個別商品コードごと。入力済＝原価が出ているセット（見つからない・原価なし・○つ不明は、まだ）' + (_zk.data ? '' : '。在庫金額計算くんを読むまでは全部まだ') + '">セット</span><span class="sp-grp' + (_spView === 'set' ? ' sp-grp-on' : ' sp-grp-off') + '">' + btn(_spView === 'set' && _spSetFilter === 'all', '全部 ' + _sAll.toLocaleString(), "_spPickView('set','all')") + btn(_spView === 'set' && _spSetFilter === 'todo', 'まだ ' + (_sAll - _sDone).toLocaleString(), "_spPickView('set','todo')") + '<button class="sp-seg' + (_spView === 'set' && _spSetFilter === 'near' ? ' on' : '') + '" onclick="_spPickView(\'set\',\'near\')" title="全部を出したまま、まだのセットを上に。まだの商品を上に並べ、商品の中でも、まだのセットを上・入力済のセット（周辺）を下にうすく出す">まだ＋周辺</button>' + '</span>'
@@ -36591,7 +36592,7 @@ function _shOpen(ev, c, price) {
   [A, O].forEach(function (inp) { if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ok(); } else if (e.key === 'Escape') { e.preventDefault(); _mcClose(); } }); });
   setTimeout(function () { A.focus(); A.select(); }, 0); setTimeout(function () { document.addEventListener('mousedown', _mcOut, true); }, 0);
 }
-/* ── 原価・販売価格の一括入力モード ──
+/* ── 原価・販売価格・送料の一括入力モード ──
    全部のセットの販売価格と、全部の中身の原価を入力欄にする（【v1.1119】原価があるところも入力欄。変えると上書き・空にすると元に戻る）。入れた値はいったん下書き（_mcDraft・_prDraft）に持ち、「保存して終わる」でまとめて入れる。
    ★軽くするため：1文字ごとは下書きに入れるだけ（表は描き直さない）。同じ中身コードの欄をそろえるのは、欄を出たとき。入力欄の一覧は1回作って使い回す。保存は終わったときに1回 */
 var _spBulk = false, _mcDraft = {}, _prDraft = {}, _mcIdx = null, _mcNT = null;
@@ -36620,12 +36621,12 @@ function _skRender() {
   var m = document.getElementById('skModal'); if (!m) return; var G = [], n = 0;
   Object.keys(_kbSkuAll()).sort(function (a, b) { return String(a).localeCompare(String(b), 'ja', { numeric: true }); }).forEach(function (c) { if (!_skList(c).length) return; var K = _spSkuRows(c, true).filter(function (k) { return k.sk; }); if (K.length) { G.push({ c: c, K: K }); n += K.length; } });
   var h = '<div class="sp-mbox spi-box" style="width:780px"><div class="spi-hd"><div class="sp-mh" style="margin:0">スキップ分<span class="spi-hs">使わないセット（表・数・粗利の計算から外しています）　<b>' + n.toLocaleString() + '</b>セット・' + G.length + '商品</span></div><button class="spi-xx" onclick="_skClose()" title="閉じる">✕</button></div>';
-  if (!G.length) h += '<div class="sk-none">スキップしたセットはありません。<br><span>「✏️ 原価・販売価格の一括入力」の中で、使わないセットの「⊘ スキップ」を押すと、ここにまとまります。</span></div>';
+  if (!G.length) h += '<div class="sk-none">スキップしたセットはありません。<br><span>「✏️ 原価・販売価格・送料の一括入力」の中で、使わないセットの「⊘ スキップ」を押すと、ここにまとまります。</span></div>';
   else h += '<div class="sk-box">' + G.map(function (g) {
     return '<div class="sk-g"><div class="sk-gh"><span class="sp-num">' + _spEsc(g.c) + '</span><span class="sk-gn" title="' + _spEsc(_kbName(g.c)) + '">' + _spEsc(_kbName(g.c)) + '</span><span class="sk-gc">' + g.K.length + 'セット</span><button class="sc-b" data-c="' + _spEsc(g.c) + '" onclick="_skBack(this.getAttribute(\'data-c\'),null)">この商品を全部戻す</button></div>'
       + '<table class="sp-tbl sk-tbl"><tbody>' + g.K.map(function (k) { return '<tr><td class="sk-y">' + _spEsc(k.y) + '</td><td class="sk-lb" title="' + _spEsc(k.lb) + '">' + (k.lb ? _spEsc(k.lb) : '<span style="color:#94a3b8">（バリエーションなし）</span>') + '</td><td class="sk-p">' + (k.p > 0 ? _spYen(k.p) : '価格まだ') + '</td><td class="sk-a"><button class="sc-b" data-c="' + _spEsc(g.c) + '" data-y="' + _spEsc(k.y) + '" onclick="_skBack(this.getAttribute(\'data-c\'),this.getAttribute(\'data-y\'))">↩ 戻す</button></td></tr>'; }).join('') + '</tbody></table></div>';
   }).join('') + '</div>';
-  h += '<div class="spi-foot"><span class="sp-mmsg" style="flex:1;margin:0">' + (_skDirty ? '<b style="color:#b45309">✎ 戻したセットがあります（閉じると保存します）</b>' : 'スキップするセットは、「✏️ 原価・販売価格の一括入力」の中で選びます') + '</span><button class="sp-ok" onclick="_skClose()">' + (_skDirty ? '💾 保存して閉じる' : '閉じる') + '</button></div></div>';
+  h += '<div class="spi-foot"><span class="sp-mmsg" style="flex:1;margin:0">' + (_skDirty ? '<b style="color:#b45309">✎ 戻したセットがあります（閉じると保存します）</b>' : 'スキップするセットは、「✏️ 原価・販売価格・送料の一括入力」の中で選びます') + '</span><button class="sp-ok" onclick="_skClose()">' + (_skDirty ? '💾 保存して閉じる' : '閉じる') + '</button></div></div>';
   m.innerHTML = h;
 }
 function _skBack(c, y) { var ch = false; if (y == null) _spSkuRows(c, true).forEach(function (k) { if (k.sk && _skSet(c, k.y, false)) ch = true; }); else ch = _skSet(c, y, false); if (ch) { _skDirty = true; _skRender(); } }
@@ -36670,7 +36671,7 @@ function _prApply() {
 }
 function _mcBulkBar() {
   if (!_spBulk) return ''; var n = _mcBulkN();
-  return '<div class="mc-bar"><b>✏️ 原価・販売価格の一括入力中</b><span title="原価が無いところ（原価なし・見つからない・未対応）は手入力の原価。在庫金額計算くん・備品の原価を変えると「上書き」になり、紫で出ます。空にすると元の原価に戻ります">販売価格・全部の原価・<b>商品ごとの送料</b>が入力欄です（原価を変えると上書き・空にすると元に戻る）。使わないセットは、個別商品コードの右の「⊘ スキップ」で外せます。Enter・↓ で次へ（Shift＋Enter・↑ で前へ）。欄に入ると数字が全部選ばれるので、そのまま打てば変わります。販売価格は Ycheck の中だけ変わります（Yahoo! はそのまま。次の基礎情報インポートで CSV の価格に戻ります）。</span><span style="flex:1"></span>'
+  return '<div class="mc-bar"><b>✏️ 原価・販売価格・送料の一括入力中</b><span title="原価が無いところ（原価なし・見つからない・未対応）は手入力の原価。在庫金額計算くん・備品の原価を変えると「上書き」になり、紫で出ます。空にすると元の原価に戻ります">販売価格・全部の原価・<b>商品ごとの送料</b>が入力欄です（原価を変えると上書き・空にすると元に戻る）。使わないセットは、個別商品コードの右の「⊘ スキップ」で外せます。Enter・↓ で次へ（Shift＋Enter・↑ で前へ）。欄に入ると数字が全部選ばれるので、そのまま打てば変わります。販売価格は Ycheck の中だけ変わります（Yahoo! はそのまま。次の基礎情報インポートで CSV の価格に戻ります）。</span><span style="flex:1"></span>'
     + '<span class="mc-bn">変えたところ <b id="mcBulkN">' + n + '</b></span><button class="sp-cancel" onclick="_mcBulkEnd(false)">入れずに終わる</button><button class="sp-ok" onclick="_mcBulkEnd(true)">保存して終わる</button></div>';
 }
 function _mcIndex(cls) {
@@ -37109,7 +37110,7 @@ function renderSkuProfit() {
     + '</div>'
     /* 【v1.1125】粗利が出ない理由を、表の上にはっきり出す（送料がまだ／在庫金額計算くんにつながっていない／原価がまだ） */
     + ((!_zk.data && !_zk.loading) ? '<div class="pf-warn"><b>⚠ 在庫金額計算くんにつながっていないので、原価が出ていません。</b>右上の「在庫金額計算くん」の表示を確かめるか、個別-価格入力を開いてキーを入れてください。</div>' : '')
-    + (T.nNoShip ? '<div class="pf-warn"><b>⚠ 送料がまだ入っていない商品が ' + T.nNoShip + '</b>（この月に売上がある ' + T.nSold + '商品のうち）。<b>粗利・純利益は、原価と送料の両方が入ると出ます</b>' + (basic ? '（原価・原価率は、送料が無くても出しています）' : '') + '。<button class="sc-b on" onclick="_pfGoShip()">個別-価格入力で送料を入れる</button><span class="pf-warn-s">「✏️ 原価・販売価格の一括入力」の中で、商品ごとの送料を続けて入れられます（1つずつなら、送料の列をダブルクリック）</span></div>' : '')
+    + (T.nNoShip ? '<div class="pf-warn"><b>⚠ 送料がまだ入っていない商品が ' + T.nNoShip + '</b>（この月に売上がある ' + T.nSold + '商品のうち）。<b>粗利・純利益は、原価と送料の両方が入ると出ます</b>' + (basic ? '（原価・原価率は、送料が無くても出しています）' : '') + '。<button class="sc-b on" onclick="_pfGoShip()">個別-価格入力で送料を入れる</button><span class="pf-warn-s">「✏️ 原価・販売価格・送料の一括入力」の中で、商品ごとの送料を続けて入れられます（1つずつなら、送料の列をダブルクリック）</span></div>' : '')
     + ((_zk.data && T.nNoCost) ? '<div class="pf-warn pf-warn2">原価がまだ入っていない商品が <b>' + T.nNoCost + '</b>あります（個別-価格入力で「まだ」のセット）。</div>' : '')
     + (basic
       ? '<div class="sp-note">その月の平均単価に一番近い販売価格を「使う販売価格」にします。原価＝総売上÷使う販売価格（＝何個ぶんか）×1つの原価。原価率＝1つの原価÷使う販売価格。送料＝何個ぶんか×1つの送料。粗利＝総売上×粗利率。純利益＝粗利−広告費（アイテムマッチ＋PR費の割り振り）。原価・送料は 個別-価格入力 で入れます。見出しを押すと並べかえ（親と子は隣に並び、親子の合計の順）。</div>'
