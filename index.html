@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1124 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1125 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5732,6 +5732,16 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .sk-tbl td.sk-y { text-align:left; font-family:'DM Mono',monospace; font-size:11px; width:230px; }
 .sk-tbl td.sk-lb { text-align:left; max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sk-tbl td.sk-p { text-align:right; width:74px; font-family:'DM Mono',monospace; } .sk-tbl td.sk-a { text-align:right; width:70px; }
+/* ==================== 【v1.1125】粗利が出ない理由の表示・一括入力の送料の欄（§511） ==================== */
+.pf-warn { margin:0 0 6px; padding:7px 12px; border:1px solid #fdba74; background:#fff7ed; color:#7c2d12; border-radius:8px; font-size:12px; line-height:1.6; }
+.pf-warn b { color:#c2410c; } .pf-warn .sc-b { margin:0 8px; vertical-align:1px; }
+.pf-warn-s { font-size:11px; color:#9a3412; }
+.pf-warn.pf-warn2 { border-color:#e2e8f0; background:#f8fafc; color:#475569; } .pf-warn.pf-warn2 b { color:#0f172a; }
+.sp-v td.sh-td { padding:2px 4px !important; background:#fffdf7; }
+.sh-in { width:100%; box-sizing:border-box; font-size:12px; font-weight:700; padding:2px 4px; border:1px solid #fdba74; border-radius:4px; text-align:right; font-family:'DM Mono',monospace; color:#9a3412; background:#fff; }
+.sh-in:focus { outline:2px solid #ea580c; outline-offset:0; }
+.sp-v td.sh-td.sh-chg { background:#ffedd5; } .sp-v td.sh-td.sh-chg .sh-in { border-color:#ea580c; }
+.sp-v td.sh-same { color:#cbd5e1; background:#fffdf7; }
 </style>
 </head>
 <body>
@@ -5783,7 +5793,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1124</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1125</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -35356,6 +35366,7 @@ async function _axDownload() {
 //   【v1.1121】基礎情報インポートを、本物の「オプションデータ」CSV（option….csv）に合わせて作り直した（§507）。v に bp・o、costConf に optCsvAt が増えた。
 //   【v1.1122】本物の商品データ CSV（data….csv）で確かめた：商品データだけでセットと価格が入る。オプションデータは、個別商品コードごとの価格のために足す（§508）。
 //   【v1.1124】スキップ（使わないセット）：一括入力で選ぶ。state.sku[商品コード].x = [小文字の個別商品コード]。スキップしたセットは表・数・粗利の計算から外す。上の段の右はしの「スキップ分」でまとめて見る・戻す（§510）。
+//   【v1.1125】粗利が出ない理由（送料がまだ）を粗利の画面に出す・送料が無くても原価と原価率は出す・一括入力で商品ごとの送料も入れられる（§511）。
 // ════════════════════════════════════════════════════════════════
 var _ZK_URL = 'https://eqtvkoofzyingjcvksmr.supabase.co', _ZK_EMAIL = 'zaikokingaku-keisan-kun@zaikokingaku-keisan-kun.com', _ZK_SITE = 'https://kaiyoshida0318.github.io/zaikokingaku-keisan-kun/';
 var _zk = { client: null, data: null, err: '', needKey: false, loading: false };
@@ -35559,7 +35570,7 @@ function _kbFamBadge(fi) {   /* 親・子のマーク（ほかの画面の 緑�
 }
 var _spFam = {};
 function _spCols() {   /* 列の幅（0＝残りを等分）。商品の見方／一括入力中（売上の3列なし）／セットの見方 */
-  return _spView === 'prod' ? [36, 0, 0, 0, 0, 0, 84, 50, 66, 62, 62, 0] : (_spBulk ? [36, 150, 236, 230, 70, 70, 48, 56, 64, 52, 0, 0, 0, 0, 20] : [36, 150, 140, 230, 64, 70, 48, 56, 64, 52, 0, 0, 0, 0, 20, 78, 44, 60]);
+  return _spView === 'prod' ? [36, 0, 0, 0, 0, 0, 84, 50, 66, 62, 62, 0] : (_spBulk ? [36, 150, 236, 230, 70, 70, 48, 68, 64, 52, 0, 0, 0, 0, 20] : [36, 150, 140, 230, 64, 70, 48, 56, 64, 52, 0, 0, 0, 0, 20, 78, 44, 60]);
 }
 function _spNcol() { return _spCols().length; }
 var _SP_IN_COLS = [140, 230, 68, 72, 52, 56, 64, 52, 0, 0, 0, 0, 20];   /* 商品の見方で開いたときの、セットの小さな表 */
@@ -35672,9 +35683,9 @@ function _spBlock(c) {
   if (!K0.length) { n = 1; return { h: '<tr class="sp-r sp-hd' + (fi && !fi.first ? ' kb-fam-in' : '') + '" data-code="' + ce + '">' + head() + '<td colspan="' + (_spNcol() - 2) + '" class="sk-all">全部のセットをスキップ中（' + _skList(c).length + '）。右上の「⊘ スキップ分」から戻せます</td></tr>', n: 1 }; }   /* 【v1.1124】 */
   var t30 = [(a.sa ? _spYen(a.sa) : '<span style="color:#cbd5e1">—</span>'), (a.o || 0).toLocaleString(), (a.o > 0 ? _spYen(a.sa / a.o) : '—')];
   var tail = function () { if (_spBulk) return '';   /* 一括入力中は売上の3列なし */ return t30.map(function (x) { return '<td rowspan="' + n + '" style="vertical-align:top" class="sp-t30">' + x + '</td>'; }).join(''); };
-  var setTds = function (k) {
+  var setTds = function (k, first) {
     return '<td style="text-align:left"' + (_spBulk ? ' class="sk-td"' : '') + '><span class="sp-y">' + (k.y ? _spEsc(k.y) : '<span style="color:#cbd5e1">—</span>') + '</span>' + (k.ya ? '<span class="sp-ya" title="個別商品コードが無いので、商品コードをそのまま使っています">商品コード</span>' : '') + (_spBulk && k.y ? _skBtn(c, k) : '') + '</td>'
-      + '<td style="text-align:left"><div class="sp-vn" title="' + _spEsc(k.lb) + '">' + (k.lb ? _spEsc(k.lb) : '<span style="color:#94a3b8">（バリエーションなし）</span>') + '</div></td>' + (_spBulk ? _prCell(c, k) : '<td class="sp-pr">' + _spPrTxt(k.p) + '</td>') + _spCostTds(k, c);
+      + '<td style="text-align:left"><div class="sp-vn" title="' + _spEsc(k.lb) + '">' + (k.lb ? _spEsc(k.lb) : '<span style="color:#94a3b8">（バリエーションなし）</span>') + '</div></td>' + (_spBulk ? _prCell(c, k) : '<td class="sp-pr">' + _spPrTxt(k.p) + '</td>') + _spCostTds(k, c, first);
   };
   var h = '';
   if (_spView === 'prod') {   /* 【v1.1119】商品の見方：1行目＝商品のまとめ（入力済・まだ・進み具合は右はし）。開いたら、下にセットの小さな表 */
@@ -35696,7 +35707,7 @@ function _spBlock(c) {
   }
   K.forEach(function (k, i) {
     var f = (i === 0);
-    h += '<tr class="sp-r' + (f ? ' sp-hd' : '') + (f && fi && !fi.first ? ' kb-fam-in' : '') + (_near && k._dn ? ' sp-nd' : '') + (_spBulk && _skNow(c, k) ? ' sk-row' : '') + '"' + (f ? ' data-code="' + ce + '"' : '') + '>' + (f ? head() : '') + setTds(k) + (f ? tail() : '') + '</tr>';
+    h += '<tr class="sp-r' + (f ? ' sp-hd' : '') + (f && fi && !fi.first ? ' kb-fam-in' : '') + (_near && k._dn ? ' sp-nd' : '') + (_spBulk && _skNow(c, k) ? ' sk-row' : '') + '"' + (f ? ' data-code="' + ce + '"' : '') + '>' + (f ? head() : '') + setTds(k, f) + (f ? tail() : '') + '</tr>';
   });
   return { h: h, n: n };
 }
@@ -35722,15 +35733,19 @@ function _spRerenderNear() {
 /* 中身を4つの枠に分ける：枠ごとに「商品コード」と「× 数量 ＝ 原価」。5つ目からは「…」（乗せると全部）。
    【v1.1119】列の順番：原価・原価率 →（送料・粗利・利益率）→ 中身1〜4 → …（ADcheck v1.1713・1717） */
 var _SP_SLOTS = 4, _spGpC = null;
-function _spCostTds(k, c) { var h = _spCostTds0(k), i = h.indexOf('</td>'); i = h.indexOf('</td>', i + 5) + 5; return h.slice(0, i) + _spGpTds(k, c) + h.slice(i); }
+function _spCostTds(k, c, first) { var h = _spCostTds0(k), i = h.indexOf('</td>'); i = h.indexOf('</td>', i + 5) + 5; return h.slice(0, i) + _spGpTds(k, c, first) + h.slice(i); }
 /* 送料・粗利・利益率（1つあたり）。★計算は _gpCalc と同じ式（Yahoo 版：手数料の行の％の合計・1つあたりの円）。原価はそのセットの原価 */
-function _spGpTds(k, c) {
+function _spGpTds(k, c, first) {
   if (!c) return '<td></td><td></td><td></td>';
   var g = _gpGet(c), r = (g.r || {})[k.p] || {}, own = (r.ship != null && r.ship !== ''), ship = own ? +r.ship : ((g.ship != null && g.ship !== '') ? +g.ship : null);
   var L = _spNeList(k).list, S = (L.length && _zk.data) ? _scSum(L) : null, cost = (S && S.n > 0 && !S.miss) ? S.sum : null, C = _spGpC || _gpConf(), fp = _gpFeePct(C), fees = k.p * fp / 100, pu = _gpPerUnit(C);
   var pr = (cost != null && ship != null && k.p > 0) ? k.p - cost - ship - fees - pu : null, rate = pr != null ? pr / k.p * 100 : null, rc = _gpRateCol(rate);
   var tip = '販売価格 ' + (k.p > 0 ? _spYen(k.p) : '？') + '\n− 原価 ' + (cost != null ? _spYen(cost) : '？') + '\n− 送料 ' + (ship != null ? _spYen(ship) : '？') + '\n− 手数料など ' + _spYen(fees) + '（' + (Math.round(fp * 100) / 100) + '%' + (fp > 0 ? '' : '。まだ入っていません＝上の「⚙ 手数料の条件」') + '）\n− 1つあたり ' + _spYen(pu) + '\n＝ 粗利 ' + (pr != null ? _gpYen(pr) : '—');
-  return '<td class="sc-c sp-shp' + (ship == null ? ' sp-shp-no' : '') + '" data-sh="' + _spEsc(c) + '" data-p="' + k.p + '" ondblclick="_shOpen(event,this.getAttribute(\'data-sh\'),+this.getAttribute(\'data-p\'))" title="' + _spEsc((ship == null ? '送料がまだです' : (own ? 'この価格（' + _spYen(k.p) + '）だけの送料' : 'この商品の送料')) + '\nダブルクリックで直す') + '">' + (ship == null ? '<span class="sp-shq">送料?</span>' : (own ? '<b>' + _spYen(ship) + '</b>' : _spYen(ship))) + '</td>'
+  /* 【v1.1125】一括入力中：商品の最初の行の送料が入力欄（＝この商品の送料。下書き _shDraft。「保存して終わる」で入る）。ほかの行は「〃」（その価格だけの送料があれば、その額） */
+  var shTd = null;
+  if (_spBulk && first) { var hasD = Object.prototype.hasOwnProperty.call(_shDraft, c), dv = hasD ? _shDraft[c] : ((g.ship != null && g.ship !== '') ? String(g.ship) : ''); shTd = '<td class="sc-c sh-td' + (hasD ? ' sh-chg' : '') + '" title="' + _spEsc('この商品の送料（全部の価格に使う）。空にすると消す\nEnter・↓ で次の商品の送料へ') + '"><input class="sh-in" type="text" inputmode="numeric" autocomplete="off" data-c="' + _spEsc(c) + '" value="' + _spEsc(dv) + '" placeholder="送料" oninput="_shBulkIn(this)" onfocus="this.select();this._fs=1" onmouseup="if(this._fs){this._fs=0;event.preventDefault();}" onkeydown="_mcBulkKey(event,this)"></td>'; }
+  else if (_spBulk) shTd = '<td class="sc-c sh-same" title="' + (own ? 'この価格だけの送料（一括入力を終えてから、ダブルクリックで直せます）' : 'この商品の送料（上の欄）と同じ') + '">' + (own ? '<b>' + _spYen(ship) + '</b>' : '〃') + '</td>';
+  return (shTd || '<td class="sc-c sp-shp' + (ship == null ? ' sp-shp-no' : '') + '" data-sh="' + _spEsc(c) + '" data-p="' + k.p + '" ondblclick="_shOpen(event,this.getAttribute(\'data-sh\'),+this.getAttribute(\'data-p\'))" title="' + _spEsc((ship == null ? '送料がまだです' : (own ? 'この価格（' + _spYen(k.p) + '）だけの送料' : 'この商品の送料')) + '\nダブルクリックで直す') + '">' + (ship == null ? '<span class="sp-shq">送料?</span>' : (own ? '<b>' + _spYen(ship) + '</b>' : _spYen(ship))) + '</td>')
     + '<td class="sc-c" title="' + _spEsc(tip) + '" style="font-weight:700;color:' + (pr == null ? '#cbd5e1' : (pr < 0 ? '#dc2626' : 'var(--text)')) + '">' + (pr == null ? '—' : _gpYen(pr)) + '</td>'
     + '<td class="sc-c" title="' + _spEsc(tip) + '" style="font-weight:700;color:' + rc + '">' + (rate == null ? '—' : rate.toFixed(1) + '%') + '</td>';
 }
@@ -36581,7 +36596,7 @@ function _shOpen(ev, c, price) {
    ★軽くするため：1文字ごとは下書きに入れるだけ（表は描き直さない）。同じ中身コードの欄をそろえるのは、欄を出たとき。入力欄の一覧は1回作って使い回す。保存は終わったときに1回 */
 var _spBulk = false, _mcDraft = {}, _prDraft = {}, _mcIdx = null, _mcNT = null;
 function _mcBulkToggle() {
-  if (_spBulk) { _mcBulkEnd(true); return; } _spBulk = true; _mcDraft = {}; _prDraft = {}; _skDraft = {}; _mcIdx = null; _mcClose();
+  if (_spBulk) { _mcBulkEnd(true); return; } _spBulk = true; _mcDraft = {}; _prDraft = {}; _skDraft = {}; _shDraft = {}; _mcIdx = null; _mcClose();
   if (_spView !== 'set') { _spView = 'set'; _spFilter = 'all'; _spOpenP = {}; renderSkuPrice(); } else _spRerenderNear();
   setTimeout(function () { var f = document.querySelector('#skuPriceRoot input.mc-in') || document.querySelector('#skuPriceRoot input.pr-in'); if (f) f.focus(); }, 0);
 }
@@ -36614,9 +36629,21 @@ function _skRender() {
   m.innerHTML = h;
 }
 function _skBack(c, y) { var ch = false; if (y == null) _spSkuRows(c, true).forEach(function (k) { if (k.sk && _skSet(c, k.y, false)) ch = true; }); else ch = _skSet(c, y, false); if (ch) { _skDirty = true; _skRender(); } }
+/* 【v1.1125】送料（一括入力の中で、商品ごとに入れる）。下書き _shDraft[商品コード] = 入力欄の文字。「保存して終わる」で state.sku[商品コード].gp.ship に入る（空＝消す） */
+var _shDraft = {};
+function _shCur(c) { var g = _gpGet(c); return (g.ship != null && g.ship !== '') ? +g.ship : null; }
+function _shChanged(c) { var v = _mcNum(_shDraft[c]), cur = _shCur(c); if (v === '') return cur != null; var n = +v; if (!(n >= 0) || !isFinite(n)) return false; return cur == null || Math.round(n) !== cur; }
+function _shBulkIn(el) { var c = el.getAttribute('data-c'); _shDraft[c] = el.value; var td = el.parentNode; if (td) td.classList.toggle('sh-chg', _shChanged(c)); _mcCountSoon(); }
+function _shApply() {
+  var n = 0; Object.keys(_shDraft).forEach(function (c) {
+    if (!_shChanged(c)) return; var v = _mcNum(_shDraft[c]), e = _kbEnt(c), G = e.gp || (e.gp = {});
+    if (v === '') delete G.ship; else G.ship = Math.round(+v);
+    if (!Object.keys(G).length) delete e.gp; if (!Object.keys(e).length) delete _kbSkuAll()[c]; n++;
+  }); return n;
+}
 function _mcBulkN() {
   var m = _mcMap(), n = 0; Object.keys(_mcDraft).forEach(function (k) { var B = (m[k] && !m[k].ov) ? null : _mcBase(k), v = _mcNum(_mcDraft[k]), cur = m[k] ? String(m[k].cost) : (B ? String(Math.round(B.cost * 100) / 100) : ''); if (v !== cur && !(v !== '' && cur !== '' && +v === +cur)) n++; });   /* 元の原価があるところは、元の原価と比べる */
-  Object.keys(_prDraft).forEach(function (k) { var o = _prOrig(k), v = _mcNum(_prDraft[k]); if (o != null && v !== '' && +v > 0 && +v !== o) n++; }); return n + Object.keys(_skDraft).length;   /* 空にした販売価格は数えない。【v1.1124】スキップ・戻すも数える */
+  Object.keys(_prDraft).forEach(function (k) { var o = _prOrig(k), v = _mcNum(_prDraft[k]); if (o != null && v !== '' && +v > 0 && +v !== o) n++; }); return n + Object.keys(_skDraft).length + Object.keys(_shDraft).filter(_shChanged).length;   /* 空にした販売価格は数えない。【v1.1124】スキップ・戻すも数える。【v1.1125】送料も */
 }
 function _prKey(c, si) { return c + '|' + si; }   /* 商品コード|セットの番号（後ろの | で分ける） */
 function _prSplit(key) { var i = key.lastIndexOf('|'); return [key.slice(0, i), +key.slice(i + 1)]; }
@@ -36643,7 +36670,7 @@ function _prApply() {
 }
 function _mcBulkBar() {
   if (!_spBulk) return ''; var n = _mcBulkN();
-  return '<div class="mc-bar"><b>✏️ 原価・販売価格の一括入力中</b><span title="原価が無いところ（原価なし・見つからない・未対応）は手入力の原価。在庫金額計算くん・備品の原価を変えると「上書き」になり、紫で出ます。空にすると元の原価に戻ります">販売価格と、全部の原価が入力欄です（原価を変えると上書き・空にすると元に戻る）。使わないセットは、個別商品コードの右の「⊘ スキップ」で外せます。Enter・↓ で次へ（Shift＋Enter・↑ で前へ）。欄に入ると数字が全部選ばれるので、そのまま打てば変わります。販売価格は Ycheck の中だけ変わります（Yahoo! はそのまま。次の基礎情報インポートで CSV の価格に戻ります）。</span><span style="flex:1"></span>'
+  return '<div class="mc-bar"><b>✏️ 原価・販売価格の一括入力中</b><span title="原価が無いところ（原価なし・見つからない・未対応）は手入力の原価。在庫金額計算くん・備品の原価を変えると「上書き」になり、紫で出ます。空にすると元の原価に戻ります">販売価格・全部の原価・<b>商品ごとの送料</b>が入力欄です（原価を変えると上書き・空にすると元に戻る）。使わないセットは、個別商品コードの右の「⊘ スキップ」で外せます。Enter・↓ で次へ（Shift＋Enter・↑ で前へ）。欄に入ると数字が全部選ばれるので、そのまま打てば変わります。販売価格は Ycheck の中だけ変わります（Yahoo! はそのまま。次の基礎情報インポートで CSV の価格に戻ります）。</span><span style="flex:1"></span>'
     + '<span class="mc-bn">変えたところ <b id="mcBulkN">' + n + '</b></span><button class="sp-cancel" onclick="_mcBulkEnd(false)">入れずに終わる</button><button class="sp-ok" onclick="_mcBulkEnd(true)">保存して終わる</button></div>';
 }
 function _mcIndex(cls) {
@@ -36658,7 +36685,7 @@ function _mcBulkCh(el) {
 function _mcBulkKey(e, el) {
   var up = (e.key === 'ArrowUp') || (e.key === 'Enter' && e.shiftKey);
   if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {   /* 【v1.1119】↓↑ でも次・前へ（入ると全部選ぶので、そのまま打てば変わる） */
-    e.preventDefault(); var cls = el.classList.contains('pr-in') ? 'pr-in' : 'mc-in'; if (cls === 'mc-in') _mcBulkCh(el); var X = _mcIndex(cls), i = X.list.indexOf(el), nx = X.list[i + (up ? -1 : 1)];
+    e.preventDefault(); var cls = el.classList.contains('pr-in') ? 'pr-in' : (el.classList.contains('sh-in') ? 'sh-in' : 'mc-in'); if (cls === 'mc-in') _mcBulkCh(el); var X = _mcIndex(cls), i = X.list.indexOf(el), nx = X.list[i + (up ? -1 : 1)];
     if (!nx && !up && _spShown < _spList2.length) { _spMore(); X = _mcIndex(cls); i = X.list.indexOf(el); nx = X.list[i + 1]; }
     if (nx) { nx.focus({ preventScroll: true }); try { nx.select(); } catch (_) {} var bx = document.querySelector('#skuPriceRoot .sp-box'); if (bx) { var r = nx.getBoundingClientRect(), br = bx.getBoundingClientRect(); if (r.bottom > br.bottom - 30) bx.scrollTop += r.bottom - br.bottom + 80; else if (r.top < br.top + 60) bx.scrollTop -= br.top - r.top + 80; } }
   } else if (e.key === 'Escape') { el.blur(); }
@@ -36676,9 +36703,9 @@ function _mcBulkEnd(save) {
       if (cur && +cur.cost === x && !!cur.ov === !!B) return; m[k] = { c: (cur && cur.c) || om[k] || k, cost: x, at: at }; if (B) m[k].ov = 1; n++;
     });
     if (Object.keys(m).length) C.manualCost = m; else delete C.manualCost;
-    n += _prApply(); n += _skApply();
+    n += _prApply(); n += _skApply(); n += _shApply();
   }
-  _spBulk = false; _mcDraft = {}; _prDraft = {}; _skDraft = {}; _mcIdx = null;
+  _spBulk = false; _mcDraft = {}; _prDraft = {}; _skDraft = {}; _shDraft = {}; _mcIdx = null;
   try { _pfRatesCache = {}; } catch (e) {}
   if (n) _kbSave();   /* 保存は終わったときに1回 */
   _spRerenderNear();
@@ -36957,8 +36984,9 @@ var _pfRatesCache = {}, _pfRatesSig = '', _pfDist = null;
 function _pfRates(code) {
   var sig = (_zk.data ? 'z' + (_zk.data.fetchedAt || '') : '-') + '|' + JSON.stringify(_gpConf()); if (sig !== _pfRatesSig) { _pfRatesCache = {}; _pfRatesSig = sig; }
   var c = _pfRatesCache[code]; if (c) return c;
-  var C = _gpConf(), R = _gpRows(code), ok = []; R.forEach(function (o) { var k = _gpCalc(code, o, C); if (k.rate != null) ok.push({ p: o.p, rate: k.rate, pr: k.pr, cost: k.cost, ship: k.ship }); });   /* 【v1.1119】原価・送料も持つ（粗利-基本データ） */
-  c = { ok: ok, nAll: R.length, reason: !R.length ? '販売価格がまだありません（個別-価格入力）' : (R.some(function (o) { return o.auto == null; }) ? '原価がまだです（個別-価格入力）' : '送料がまだです（個別-価格入力の送料の列）') };
+  var C = _gpConf(), R = _gpRows(code), ok = [], co = []; R.forEach(function (o) { var k = _gpCalc(code, o, C); if (k.rate != null) ok.push({ p: o.p, rate: k.rate, pr: k.pr, cost: k.cost, ship: k.ship }); if (k.cost != null) co.push({ p: o.p, cost: k.cost }); });   /* 【v1.1119】原価・送料も持つ（粗利-基本データ） */
+  /* 【v1.1125】co＝原価は出ている価格（送料が無くて粗利が出ない商品でも、原価・原価率は出すため）。理由：原価が出ている価格が1つでもあれば、足りないのは送料 */
+  c = { ok: ok, co: co, nAll: R.length, reason: !R.length ? '販売価格がまだありません（個別-価格入力）' : (!co.length ? '原価がまだです（個別-価格入力）' : '送料がまだです（個別-価格入力で入れる）') };
   _pfRatesCache[code] = c; return c;
 }
 /* 月ごとの集計（code → 行）。buildFullAggregate は毎回全部の期間を作り直すので、1回の描画で1回だけ */
@@ -37000,7 +37028,14 @@ function _pfPrAlloc(ym, A) {
 function _pfVals(c, a, PR, Q) {
   a = a || {}; var tot = +a.rev || 0, im = +a.adCost || 0, pr = (PR.tot == null) ? null : (PR.by[c] || 0), ad = im + (pr || 0), ord = +a.orders || 0, qty = Q.q[c] || 0, units = qty || ord;
   var RT = _pfRates(c), base = { tot: tot, im: im, pr: pr, ad: ad, ord: ord, qty: qty, avg: units > 0 ? tot / units : null, byOrders: !qty && ord > 0 };
-  if (!RT.ok.length) { base.none = true; base.why = RT.reason; return base; }
+  if (!RT.ok.length) {
+    base.none = true; base.why = RT.reason;
+    if (RT.co.length) {   /* 【v1.1125】送料がまだの商品：原価・原価率だけ出す（粗利・純利益は出せない） */
+      var bc = RT.co[0]; if (base.avg != null) RT.co.forEach(function (x) { if (Math.abs(x.p - base.avg) < Math.abs(bc.p - base.avg)) bc = x; });
+      base.noShip = true; base.price = bc.p; base.cost1 = bc.cost; base.cr = bc.p > 0 ? bc.cost / bc.p * 100 : null; base.cost = (tot > 0 && bc.p > 0) ? tot / bc.p * bc.cost : null;
+    }
+    return base;
+  }
   var best = RT.ok[0]; if (base.avg != null) RT.ok.forEach(function (x) { if (Math.abs(x.p - base.avg) < Math.abs(best.p - base.avg)) best = x; });
   var g = tot * best.rate / 100, net = g - ad;
   base.price = best.p; base.rate = best.rate; base.gp = tot > 0 ? g : null; base.net = (tot > 0 || ad > 0) ? net : null; base.nr = tot > 0 ? net / tot * 100 : null; base.n = RT.ok.length; base.nAll = RT.nAll;
@@ -37027,8 +37062,8 @@ function renderSkuProfit() {
   var codes = Object.keys(A).filter(function (c) { return (+A[c].rev || 0) > 0 || (+A[c].adCost || 0) > 0; }), V = {};
   codes.forEach(function (c) { V[c] = _pfVals(c, A[c], PR, Q); });
   /* 合計（絞り込む前の、その月の全部の商品） */
-  var T = { tot: 0, totOk: 0, gp: 0, ad: 0, adOk: 0, net: 0, nOk: 0, nNg: 0, cost: 0, ship: 0 };
-  codes.forEach(function (c) { var v = V[c]; T.tot += v.tot; T.ad += v.ad; if (v.none) { T.nNg++; return; } T.nOk++; T.totOk += v.tot; T.gp += (v.gp || 0); T.adOk += v.ad; T.net += (v.net || 0); T.cost += (v.cost || 0); T.ship += (v.ship || 0); });
+  var T = { tot: 0, totOk: 0, gp: 0, ad: 0, adOk: 0, net: 0, nOk: 0, nNg: 0, cost: 0, ship: 0, nNoShip: 0, nNoCost: 0, nSold: 0 };
+  codes.forEach(function (c) { var v = V[c]; T.tot += v.tot; T.ad += v.ad; if (v.tot > 0) T.nSold++; if (v.none) { T.nNg++; if (v.tot > 0) { if (v.noShip) T.nNoShip++; else if (/^原価/.test(v.why || '')) T.nNoCost++; } return; } T.nOk++; T.totOk += v.tot; T.gp += (v.gp || 0); T.adOk += v.ad; T.net += (v.net || 0); T.cost += (v.cost || 0); T.ship += (v.ship || 0); });
   var nAll = codes.length;
   if (_pfF === 'ok') codes = codes.filter(function (c) { return !V[c].none; });
   if (_pfF === 'ng') codes = codes.filter(function (c) { return V[c].none; });
@@ -37072,6 +37107,10 @@ function renderSkuProfit() {
     + '<span>' + prTxt + '</span>'
     + (Q.daily ? '<span class="pf-tag" title="この月は日別データの月です。日別データには個数が無いので、平均単価＝総売上 ÷ 件数 で出しています（まとめ買いが多い商品は、平均単価が高めに出ます）">平均単価は件数で計算</span>' : '')
     + '</div>'
+    /* 【v1.1125】粗利が出ない理由を、表の上にはっきり出す（送料がまだ／在庫金額計算くんにつながっていない／原価がまだ） */
+    + ((!_zk.data && !_zk.loading) ? '<div class="pf-warn"><b>⚠ 在庫金額計算くんにつながっていないので、原価が出ていません。</b>右上の「在庫金額計算くん」の表示を確かめるか、個別-価格入力を開いてキーを入れてください。</div>' : '')
+    + (T.nNoShip ? '<div class="pf-warn"><b>⚠ 送料がまだ入っていない商品が ' + T.nNoShip + '</b>（この月に売上がある ' + T.nSold + '商品のうち）。<b>粗利・純利益は、原価と送料の両方が入ると出ます</b>' + (basic ? '（原価・原価率は、送料が無くても出しています）' : '') + '。<button class="sc-b on" onclick="_pfGoShip()">個別-価格入力で送料を入れる</button><span class="pf-warn-s">「✏️ 原価・販売価格の一括入力」の中で、商品ごとの送料を続けて入れられます（1つずつなら、送料の列をダブルクリック）</span></div>' : '')
+    + ((_zk.data && T.nNoCost) ? '<div class="pf-warn pf-warn2">原価がまだ入っていない商品が <b>' + T.nNoCost + '</b>あります（個別-価格入力で「まだ」のセット）。</div>' : '')
     + (basic
       ? '<div class="sp-note">その月の平均単価に一番近い販売価格を「使う販売価格」にします。原価＝総売上÷使う販売価格（＝何個ぶんか）×1つの原価。原価率＝1つの原価÷使う販売価格。送料＝何個ぶんか×1つの送料。粗利＝総売上×粗利率。純利益＝粗利−広告費（アイテムマッチ＋PR費の割り振り）。原価・送料は 個別-価格入力 で入れます。見出しを押すと並べかえ（親と子は隣に並び、親子の合計の順）。</div>'
       : '<div class="sp-note">粗利率＝その月の平均単価に一番近い販売価格の利益率（個別-価格入力の「利益率」と同じ式）。粗利＝総売上×粗利率。純利益＝粗利−（アイテムマッチ＋PR費）。PR費は、その月の PR実績額を「売上×max(7%, 料率)」の比で割り振ったもの（合計は実績額と同じ）。数字の色：上位10% 青・10〜20% 緑・下位20〜10% オレンジ・下位10% 赤・マイナスはいつも赤。見出しを押すと並べかえ（親と子は隣に並び、親子の合計の順）。</div>')
@@ -37108,7 +37147,14 @@ function renderSkuProfit() {
     var avgTd = function (price) { return basic ? '' : '<td class="gp-v">' + (v.avg != null ? _gpYen(v.avg) + (v.byOrders ? '<span class="pf-tag" title="個数が無いので、件数で割った">件数</span>' : '') : dash) + (price != null ? '<div class="sp-sub">→ ' + _gpYen(price) + '</div>' : '') + '</td>'; };
     if (v.none) {
       var t0 = '出せません：' + v.why, dz = function (cl) { return '<td class="gp-v ' + cl + '" title="' + _spEsc(t0) + '">' + dash + '</td>'; };
-      h += hd + (basic ? dz('pfc') + dz('pfc pfb-e1') + dz('pfs pfb-e2') : '') + dz('pfg') + dz('pfg' + endG) + dz('pfn') + dz('pfn' + endN) + adTds + avgTd(null) + '<td class="pf-l pf-why">' + _spEsc(v.why) + '</td></tr>'; return;
+      var cz = '';
+      if (basic) {
+        if (v.cost1 != null) {   /* 【v1.1125】送料がまだでも、原価・原価率は出す */
+          var tc0 = '使った販売価格 ' + _gpYen(v.price) + '（平均単価 ' + (v.avg != null ? _gpYen(v.avg) : '—') + ' に一番近い価格）\n1つの原価 ' + _gpYen(v.cost1) + '\n送料がまだなので、粗利・純利益は出せません', crc0 = v.cr == null ? '' : (v.cr >= 50 ? '#dc2626' : (v.cr >= 35 ? '#ea580c' : '#15803d'));
+          cz = '<td class="gp-v pfc" title="' + _spEsc(tc0) + '">' + (v.cost != null ? _gpYen(v.cost) : dash) + '</td><td class="gp-v pfc pfb-e1" title="' + _spEsc(tc0) + '">' + (v.cr != null ? '<span style="color:' + crc0 + ';font-weight:700">' + v.cr.toFixed(1) + '%</span>' : dash) + '</td><td class="gp-v pfs pfb-e2" title="送料がまだです（個別-価格入力で入れる）"><span class="sp-shq">送料?</span></td>';
+        } else cz = dz('pfc') + dz('pfc pfb-e1') + dz('pfs pfb-e2');
+      }
+      h += hd + cz + dz('pfg') + dz('pfg' + endG) + dz('pfn') + dz('pfn' + endN) + adTds + avgTd(null) + '<td class="pf-l pf-why">' + _spEsc(v.why) + '</td></tr>'; return;
     }
     var t = '粗利 ＝ 総売上 × 粗利率\n粗利率 ' + v.rate.toFixed(1) + '%：平均単価 ' + (v.avg != null ? _gpYen(v.avg) : '—') + (v.byOrders ? '（件数で計算）' : '') + ' に一番近い販売価格 ' + _gpYen(v.price) + ' の利益率' + (v.n < v.nAll ? '\n利益率が出ている価格 ' + v.n + '／' + v.nAll : '');
     var tn = '純利益 ＝ 粗利 ' + (v.gp != null ? _gpYen(v.gp) : '—') + ' − 広告費 ' + _gpYen(v.ad) + '（アイテムマッチ ' + _gpYen(v.im) + ' ＋ PR費 ' + (v.pr == null ? 'なし（PR抜き）' : _gpYen(v.pr)) + '）' + (v.nr != null ? '\n純利益率 ＝ 純利益 ÷ 総売上 ＝ ' + v.nr.toFixed(1) + '%' : '');
@@ -37130,6 +37176,7 @@ function renderSkuProfit() {
   try { _kbFit('pfBox'); } catch (e) {}
   _zkAuto();
 }
+function _pfGoShip() { try { switchToView('sku-price'); renderAll(); } catch (e) {} }   /* 【v1.1125】送料を入れに、個別-価格入力へ */
 var _pfRT = null;
 function _pfRenderKeep() { clearTimeout(_pfRT); _pfRT = setTimeout(function () { var el = document.getElementById('pfSearch'), f = el && document.activeElement === el; renderSkuProfit(); if (f) { var e2 = document.getElementById('pfSearch'); if (e2) { e2.focus(); var n = e2.value.length; try { e2.setSelectionRange(n, n); } catch (_) {} } } }, 250); }
 
