@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1117 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1118 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5679,7 +5679,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1117</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1118</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -6066,9 +6066,10 @@ img.yf-link:hover{outline:2px solid #0f766e}
           <!-- 【v1.0620】一括変更。押すと選択モードに入り、商品コードの左にチェックボックスが出る。 -->
           <button class="btn sm ghost js-bulk-btn" id="btnBasicBulk" type="button" title="複数の商品を選んで、ステータス／PR状態／入札状態をまとめて変更します">☑ 一括変更</button>
           <!-- 【v1.0651】一括変更を 順位取得CSV の左へ。順位取得CSV と 反映場所を確認 は 商品-基本データ では出さない（.tune-only＝調整-基本だけに出す） -->
-          <button class="btn sm ghost tune-only rank-csv-btn" id="btnDownloadBasicCsv" type="button" data-tooltip="順位取得API用の商品マスタCSV（code, keyword）をダウンロード">🡇 順位取得CSV(GitHub反映)</button>
+          <!-- 【v1.1118】名前を短く：「順位取得CSV(GitHub反映)」→「メインKW→GitHub」、「反映場所を確認」→「反映先」。同じ2つを 調整-入札価格・調整-PRオプ にも置いた（§504） -->
+          <button class="btn sm ghost tune-only rank-csv-btn" id="btnDownloadBasicCsv" type="button" data-tooltip="メインKWとして登録したKWを GitHub に入れるための CSV（code, keyword）をダウンロード">🡇 メインKW→GitHub</button>
           <span class="gh-reflect-hover tune-only" id="btnShowGhReflectGuide" tabindex="0">
-            <button class="btn sm ghost" type="button">📍 反映場所を確認</button>
+            <button class="btn sm ghost" type="button" title="ダウンロードした CSV を GitHub のどこに入れるか（手順の画像）を表示">📍 反映先</button>
             <span class="gh-reflect-tooltip" role="tooltip">
               <img src="reflect-guide.png" alt="GitHub反映場所の手順" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';">
               <span class="gh-reflect-fallback" style="display:none;">reflect-guide.png が読み込めませんでした</span>
@@ -6839,6 +6840,14 @@ img.yf-link:hover{outline:2px solid #0f766e}
             <span class="tb-help" tabindex="0" data-tip="この画面はいつも1商品1行（個別）で表示します。親子を合算した行は出しません。&#10;親子の合計で見たいときは、商品-基本データ 等の「合算」を使ってください。">?</span>
           </span>
           <span class="tb-sep" aria-hidden="true"></span>
+          <button class="btn sm ghost rank-csv-btn" id="btnDownloadRankCsvAd" type="button" data-tooltip="メインKWとして登録したKWを GitHub に入れるための CSV（code, keyword）をダウンロード">🡇 メインKW→GitHub</button>   <!-- 【v1.1118】§504 -->
+          <span class="gh-reflect-hover" tabindex="0">
+            <button class="btn sm ghost" type="button" title="ダウンロードした CSV を GitHub のどこに入れるか（手順の画像）を表示">📍 反映先</button>
+            <span class="gh-reflect-tooltip" role="tooltip">
+              <img src="reflect-guide.png" alt="GitHub反映場所の手順" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';">
+              <span class="gh-reflect-fallback" style="display:none;">reflect-guide.png が読み込めませんでした</span>
+            </span>
+          </span>
           <button class="btn sm" id="btnUpdateAllAdTune" style="border-color:var(--green);color:var(--green);font-weight:600;" title="今この一覧に表示されている全商品（絞り込み後）を「対応済み」にして一覧（全体を含む）から消す。次に「最新値を更新」すると再表示。空欄・更新日時のみの対応内容には本日の更新日時を記入、メモがある行はそのまま維持。">✅ 対応内容を全更新</button>
           <!-- 右のかたまり：時期｜ROAS列 -->
           <span class="tb-right" style="margin-left:auto">
@@ -6956,7 +6965,14 @@ img.yf-link:hover{outline:2px solid #0f766e}
             <span class="tb-help" tabindex="0" data-tip="この画面はいつも1商品1行（個別）で表示します。親子を合算した行は出しません。&#10;親子の合計で見たいときは、商品-基本データ 等の「合算」を使ってください。">?</span>
           </span>
           <span class="tb-sep" aria-hidden="true"></span>
-          <button class="btn sm ghost rank-csv-btn" id="btnDownloadRankCsvPro" type="button" data-tooltip="順位取得API用の商品マスタCSV（code, keyword）をダウンロード（GitHub に反映した内容）">🡇 順位CSV</button>
+          <button class="btn sm ghost rank-csv-btn" id="btnDownloadRankCsvPro" type="button" data-tooltip="メインKWとして登録したKWを GitHub に入れるための CSV（code, keyword）をダウンロード">🡇 メインKW→GitHub</button>
+          <span class="gh-reflect-hover" tabindex="0">
+            <button class="btn sm ghost" type="button" title="ダウンロードした CSV を GitHub のどこに入れるか（手順の画像）を表示">📍 反映先</button>
+            <span class="gh-reflect-tooltip" role="tooltip">
+              <img src="reflect-guide.png" alt="GitHub反映場所の手順" onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';">
+              <span class="gh-reflect-fallback" style="display:none;">reflect-guide.png が読み込めませんでした</span>
+            </span>
+          </span>
           <button class="btn sm" id="btnUpdateAllProTune" style="border-color:var(--green);color:var(--green);font-weight:600;" title="今この一覧に表示されている全商品（絞り込み後）を「対応済み」にして一覧（全体を含む）から消す。次に「最新値を更新」すると再表示。空欄・更新日時のみの対応内容には本日の更新日時を記入、メモがある行はそのまま維持。">✅ 対応内容を全更新</button>
           <!-- 右のかたまり：時期｜ROAS列 -->
           <span class="tb-right" style="margin-left:auto">
@@ -27039,33 +27055,39 @@ if (tuneOpenPagesBtn) {
 
 // 【v210】「📍 反映場所を確認」ガイド：ホバー表示を廃止し、クリックで開く方式に。
 // 開いたら、ポップアップ外をクリックする or Esc を押すまで出続ける（誤って消えないように）。
-const ghReflectWrap = $('#btnShowGhReflectGuide');
-if (ghReflectWrap) {
-  const ghReflectBtn = ghReflectWrap.querySelector('button');
-  const ghReflectTip = ghReflectWrap.querySelector('.gh-reflect-tooltip');
-  const ghReflectClose = () => ghReflectWrap.classList.remove('open');
-  if (ghReflectBtn) {
-    ghReflectBtn.addEventListener('click', (e) => {
+// 【v1.1118】ボタンが3つ（調整-基本・調整-入札価格・調整-PRオプ）になったので、id ではなく .gh-reflect-hover の全部に付ける。
+//   ・開けるのは1つだけ（ほかは閉じる）
+//   ・画像が画面の左右にはみ出すときは、はみ出したぶんだけ横へずらす（ボタンが行のどこにあっても読めるように）
+(function () {
+  const wraps = Array.from(document.querySelectorAll('.gh-reflect-hover'));
+  const closeAll = (except) => wraps.forEach(w => { if (w !== except) w.classList.remove('open'); });
+  const fit = (w) => {
+    const tip = w.querySelector('.gh-reflect-tooltip'); if (!tip) return;
+    tip.style.marginLeft = '0px';
+    const r = tip.getBoundingClientRect(), vw = document.documentElement.clientWidth, pad = 8;
+    let dx = 0;
+    if (r.width >= vw - pad * 2) dx = pad - r.left;
+    else if (r.left < pad) dx = pad - r.left;
+    else if (r.right > vw - pad) dx = (vw - pad) - r.right;
+    if (dx) tip.style.marginLeft = Math.round(dx) + 'px';
+  };
+  wraps.forEach(w => {
+    const btn = w.querySelector('button'), tip = w.querySelector('.gh-reflect-tooltip'), img = tip && tip.querySelector('img');
+    if (btn) btn.addEventListener('click', (e) => {
       e.stopPropagation();               // 直後の document クリックで即閉じしないように
-      ghReflectWrap.classList.toggle('open');
+      closeAll(w); w.classList.toggle('open'); if (w.classList.contains('open')) fit(w);
     });
-  }
-  // ポップアップ内のクリック（画像など）では閉じない＝「別の場所」をクリックしていない
-  if (ghReflectTip) ghReflectTip.addEventListener('click', (e) => e.stopPropagation());
+    // ポップアップ内のクリック（画像など）では閉じない＝「別の場所」をクリックしていない
+    if (tip) tip.addEventListener('click', (e) => e.stopPropagation());
+    if (img) img.addEventListener('load', () => { if (w.classList.contains('open')) fit(w); });
+  });
   // ポップアップ外（別の場所）をクリックしたら閉じる。
   // 【v211】ここで言う「別の場所」は “Ycheckのページ内の別の場所” のこと。
-  //   document への click はページ内クリックでしか発火しないので、デュアルモニターで
-  //   別モニター（＝別ウィンドウ/別アプリ）をクリックしてもこのリスナーは発火せず、閉じない（要望通り）。
-  //   ※ blur / focusout / visibilitychange で閉じる処理は絶対に足さないこと。
-  //     それらはウィンドウからフォーカスが外れた＝別モニターを見ただけで消えてしまい、要望に反する。
-  document.addEventListener('click', () => {
-    if (ghReflectWrap.classList.contains('open')) ghReflectClose();
-  });
-  // Escでも閉じる
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ghReflectWrap.classList.contains('open')) ghReflectClose();
-  });
-}
+  //   ※ blur / focusout / visibilitychange で閉じる処理は絶対に足さないこと（別モニターを見ただけで消えてしまう）。
+  document.addEventListener('click', () => closeAll(null));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(null); });
+  window.addEventListener('resize', () => wraps.forEach(w => { if (w.classList.contains('open')) fit(w); }));
+})();
 
 // 解除ボタン
 if ($('#adAdjustBannerClear')) $('#adAdjustBannerClear').addEventListener('click', clearStateFilter);
@@ -27454,6 +27476,7 @@ _wireAdFilter('basicAdFilterBar',   (v) => { basicAdFilter = v; },   renderBasic
 _wireAdFilter('monthlyAdFilterBar', (v) => { monthlyAdFilter = v; }, renderMonthly);
 if ($('#btnDownloadBasicCsv')) $('#btnDownloadBasicCsv').addEventListener('click', downloadBasicCsv);
 if ($('#btnDownloadRankCsvPro')) $('#btnDownloadRankCsvPro').addEventListener('click', downloadBasicCsv);   // 【v1.0882】調整-PRオプ
+if ($('#btnDownloadRankCsvAd')) $('#btnDownloadRankCsvAd').addEventListener('click', downloadBasicCsv);     // 【v1.1118】調整-入札価格
 if ($('#btnDownloadBasicAllCsv')) $('#btnDownloadBasicAllCsv').addEventListener('click', downloadBasicAllCsv);   // 【v1.0521】月別全件CSV
 // 【v168】「📥 商品コード+KW CSV」ボタン: 既存のdownloadBasicCsvと同じCSV(code,keyword)を出力。
 // 機能は完全に同じだが、ユーザーから見て「順位取得用」と「単純なKW一覧」を別UIとして提供したい意図のためボタンを分離。
@@ -31039,15 +31062,15 @@ function _updateCsvDownloadButtonOne(btn) {
       const d = new Date(savedAt);
       const pad = (n) => String(n).padStart(2, '0');
       btn.setAttribute('data-tooltip',
-        `順位取得API用の商品マスタCSV（code, keyword）をダウンロード\n前回DL: ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}（変動なし）`);
+        `メインKWとして登録したKWを GitHub に入れるための CSV（code, keyword）をダウンロード\n前回DL: ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}（変動なし）`);
     } else {
-      btn.setAttribute('data-tooltip', '順位取得API用の商品マスタCSV（code, keyword）をダウンロード');
+      btn.setAttribute('data-tooltip', 'メインKWとして登録したKWを GitHub に入れるための CSV（code, keyword）をダウンロード');
     }
     return;
   }
   btn.classList.add('drift-alert');
   const preview = (arr) => arr.slice(0, 5).join(', ') + (arr.length > 5 ? ` …他${arr.length - 5}件` : '');
-  const lines = ['🔔 商品マスタに変動あり - 再ダウンロード＆GitHub反映を推奨'];
+  const lines = ['🔔 メインKW・商品に変動あり - もう一度ダウンロードして GitHub に入れてください'];
   if (diff.added.length)   lines.push(`・新規追加 ${diff.added.length}件: ${preview(diff.added)}`);
   if (diff.removed.length) lines.push(`・削除/撤退 ${diff.removed.length}件: ${preview(diff.removed)}`);
   if (diff.changed.length) lines.push(`・メインKW変更 ${diff.changed.length}件: ${preview(diff.changed)}`);
