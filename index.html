@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1127 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1128 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5753,6 +5753,9 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .pf-tbl tr.pf-mem > td.pf-l:nth-child(2) { padding-left:24px !important; position:relative; }
 .pf-tbl tr.pf-mem > td.pf-l:nth-child(2)::before { content:'└'; position:absolute; left:8px; top:50%; transform:translateY(-50%); color:#94a3b8; font-weight:700; }
 .pf-tbl tr.pf-mem > td { font-size:11.5px; }
+/* ==================== 【v1.1128】個別-価格入力：決まった商品だけを出しているときの段（§516） ==================== */
+.sp-only { margin:0 0 6px; padding:6px 12px; border:1px solid #fdba74; background:#fff7ed; color:#7c2d12; border-radius:8px; font-size:12px; line-height:1.6; }
+.sp-only b { color:#c2410c; } .sp-only .sc-b { margin-left:10px; vertical-align:1px; }
 </style>
 </head>
 <body>
@@ -5804,7 +5807,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1127</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1128</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -35380,6 +35383,7 @@ async function _axDownload() {
 //   【v1.1125】粗利が出ない理由（送料がまだ）を粗利の画面に出す・送料が無くても原価と原価率は出す・一括入力で商品ごとの送料も入れられる（§511）。
 //   【v1.1126】名前：「原価・販売価格の一括入力」→「原価・販売価格・送料の一括入力」（§512）。
 //   【v1.1127】個別-価格入力から、売上・件数・平均単価の列をなくした（価格・原価・送料を入れる画面なので）。売上の順の並びは残してある（§513）。
+//   【v1.1128】粗利の画面の「送料がまだ」のボタンから来たときは、その商品だけを出す（_spOnly）（§516）。
 // ════════════════════════════════════════════════════════════════
 var _ZK_URL = 'https://eqtvkoofzyingjcvksmr.supabase.co', _ZK_EMAIL = 'zaikokingaku-keisan-kun@zaikokingaku-keisan-kun.com', _ZK_SITE = 'https://kaiyoshida0318.github.io/zaikokingaku-keisan-kun/';
 var _zk = { client: null, data: null, err: '', needKey: false, loading: false };
@@ -35582,6 +35586,9 @@ function _kbFamBadge(fi) {   /* 親・子のマーク（ほかの画面の 緑�
   return fi.role === 'p' ? '<span class="kb-fam kb-fam-p" title="親（送り込みの代表コード）。子は、この下に並びます">親</span>' : '<span class="kb-fam kb-fam-c" title="' + _spEsc('子（親：' + fi.key + '）') + '">子</span>';
 }
 var _spFam = {};
+/* 【v1.1128】決まった商品だけを出す（粗利の画面の「送料がまだ」のボタンから来たとき）。{ codes:[…], ym, what }。ページを開き直すと消える（保存しない） */
+var _spOnly = null;
+function _spOnlyClear() { _spOnly = null; renderSkuPrice(); }
 function _spCols() {   /* 列の幅（0＝残りを等分）。商品の見方／一括入力中（売上の3列なし）／セットの見方 */
   return _spView === 'prod' ? [36, 0, 0, 0, 0, 0, 62, 62, 0] : (_spBulk ? [36, 150, 236, 230, 70, 70, 48, 68, 64, 52, 0, 0, 0, 0, 20] : [36, 150, 140, 230, 64, 70, 48, 56, 64, 52, 0, 0, 0, 0, 20]);   /* 【v1.1127】売上・件数・平均単価の列は無い */
 }
@@ -35610,6 +35617,8 @@ function renderSkuPrice() {
   if (_spFilter === 'todo') codes = codes.filter(function (c) { return !_pDone[c]; });
   if (_spSetFilter === 'todo') codes = codes.filter(function (c) { var m = _spDoneMap[c] || {}; return Object.keys(m).some(function (k) { return m[k] === false; }); });
   if (_spKindF !== 'all' && _spView === 'set') codes = codes.filter(function (c) { var m = _spKindMap[c] || {}; return Object.keys(m).some(function (k) { return m[k] === _spKindF; }); });
+  var _onlyN = 0, _onlyLeft = 0;
+  if (_spOnly) { var _so = {}; _spOnly.codes.forEach(function (c) { _so[c] = 1; }); codes = codes.filter(function (c) { return _so[c]; }); _onlyN = codes.length; _onlyLeft = codes.filter(function (c) { var g = _gpGet(c); return g.ship == null || g.ship === ''; }).length; }
   if (q) codes = codes.filter(function (c) { return (c + ' ' + _kbName(c) + ' ' + _spYs(c).join(' ')).toLowerCase().indexOf(q) >= 0; });
   /* 並び：売上順・商品コード順・未対応の数・見つからないの数。同じボタンをもう一度押すと逆。同じ値のときは売上の多い順 */
   var _kc = function (c, kd) { var m = _spKindMap[c] || {}, n = 0; for (var x in m) if (m[x] === kd) n++; return n; }, _sg = (_spSortDir === 'asc') ? 1 : -1, _sa = function (c) { return (st.m[c] || {}).sa || 0; };
@@ -35642,7 +35651,9 @@ function renderSkuPrice() {
     + '<span class="sp-lbl" title="個別商品コードごと。入力済＝原価が出ているセット（見つからない・原価なし・○つ不明は、まだ）' + (_zk.data ? '' : '。在庫金額計算くんを読むまでは全部まだ') + '">セット</span><span class="sp-grp' + (_spView === 'set' ? ' sp-grp-on' : ' sp-grp-off') + '">' + btn(_spView === 'set' && _spSetFilter === 'all', '全部 ' + _sAll.toLocaleString(), "_spPickView('set','all')") + btn(_spView === 'set' && _spSetFilter === 'todo', 'まだ ' + (_sAll - _sDone).toLocaleString(), "_spPickView('set','todo')") + '<button class="sp-seg' + (_spView === 'set' && _spSetFilter === 'near' ? ' on' : '') + '" onclick="_spPickView(\'set\',\'near\')" title="全部を出したまま、まだのセットを上に。まだの商品を上に並べ、商品の中でも、まだのセットを上・入力済のセット（周辺）を下にうすく出す">まだ＋周辺</button>' + '</span>'
     + '<span class="sp-grp sp-kgrp' + (_spView === 'set' ? ' sp-grp-on' : ' sp-grp-off') + '" title="セットの中身の状態で絞る。左の「全部・まだ・まだ＋周辺」と一緒に使う">' + btn(_spView === 'set' && _spKindF === 'all', 'すべて', "_spPickKind('all')") + '<button class="sp-seg sp-k-un' + (_spView === 'set' && _spKindF === 'un' ? ' on' : '') + '" onclick="_spPickKind(\'un\')" title="未対応：NE に中身が無く、そのコード自身も在庫金額計算くんに無い（まだ何とも結びついていない）セット">未対応 ' + _kN.un.toLocaleString() + '</button><button class="sp-seg sp-k-nf' + (_spView === 'set' && _spKindF === 'nf' ? ' on' : '') + '" onclick="_spPickKind(\'nf\')" title="見つからない：NE の中身は入っているが、その中の部品コードが在庫金額計算くんに無いセット">見つからない ' + _kN.nf.toLocaleString() + '</button></span>'
     + '<span class="sp-lbl" title="親と子は、いつも隣に並びます（親が上）。並べかえは、親子の合計の数字でします">並び</span><span class="sp-grp">' + _spSortBtn('sales', '売上', '売上（直近30日。表には出していません）') + _spSortBtn('num', '商品コード', '商品コード') + _spSortBtn('price', '販売価格', '販売価格（親子は、セットの中で一番安い価格）') + _spSortBtn('un', '未対応', 'その商品の未対応のセットの数') + _spSortBtn('nf', '見つからない', 'その商品の「見つからない」セットの数') + '</span>'
-    + '</div>' + _spZkBar() + _mcBulkBar()
+    + '</div>'
+    + (_spOnly ? '<div class="sp-only"><b>🔎 ' + _spEsc(_spOnly.what) + 'の ' + _onlyN + '商品だけを出しています</b>（粗利の画面の ' + _spEsc(String(_spOnly.ym || '').replace('-', '/')) + ' で、売上があって送料が入っていなかった商品）。' + (_onlyLeft ? 'あと <b>' + _onlyLeft + '商品</b>に送料がありません。' : '<b style="color:#15803d">✓ 全部の商品に送料が入りました。</b>') + '送料の列をダブルクリックするか、「✏️ 原価・販売価格・送料の一括入力」で入れます。<button class="sc-b" onclick="_spOnlyClear()">✕ 全部の商品に戻す</button></div>' : '')
+    + _spZkBar() + _mcBulkBar()
     /* 【v1.1119】表の幅は画面に合わせる（中身1〜4 が残りを分ける）。商品の見方＝入力済・まだ・進み具合を右はしへ。セットの見方＝原価・原価率を中身の左へ、その右に 送料・粗利・利益率。一括入力中は売上の3列なし */
     + '<div class="sp-box" id="spBox"><table class="sp-tbl sp-v' + (_spView === 'prod' ? ' sp-pv' : '') + (_spBulk ? ' sp-bk' : '') + '">' + _spColgroup(_spCols()) + '<thead><tr><th></th><th style="text-align:left">商品コード・商品名</th>'
     + (_spView === 'prod'
@@ -37073,8 +37084,8 @@ function renderSkuProfit() {
   var codes = Object.keys(A).filter(function (c) { return (+A[c].rev || 0) > 0 || (+A[c].adCost || 0) > 0; }), V = {};
   codes.forEach(function (c) { V[c] = _pfVals(c, A[c], PR, Q); });
   /* 合計（絞り込む前の、その月の全部の商品） */
-  var T = { tot: 0, totOk: 0, gp: 0, ad: 0, adOk: 0, net: 0, nOk: 0, nNg: 0, cost: 0, ship: 0, nNoShip: 0, nNoCost: 0, nSold: 0 };
-  codes.forEach(function (c) { var v = V[c]; T.tot += v.tot; T.ad += v.ad; if (v.tot > 0) T.nSold++; if (v.none) { T.nNg++; if (v.tot > 0) { if (v.noShip) T.nNoShip++; else if (/^原価/.test(v.why || '')) T.nNoCost++; } return; } T.nOk++; T.totOk += v.tot; T.gp += (v.gp || 0); T.adOk += v.ad; T.net += (v.net || 0); T.cost += (v.cost || 0); T.ship += (v.ship || 0); });
+  var T = { tot: 0, totOk: 0, gp: 0, ad: 0, adOk: 0, net: 0, nOk: 0, nNg: 0, cost: 0, ship: 0, nNoShip: 0, nNoCost: 0, nSold: 0 }; _pfNoShipCodes = [];
+  codes.forEach(function (c) { var v = V[c]; T.tot += v.tot; T.ad += v.ad; if (v.tot > 0) T.nSold++; if (v.none) { T.nNg++; if (v.tot > 0) { if (v.noShip) { T.nNoShip++; _pfNoShipCodes.push(c); } else if (/^原価/.test(v.why || '')) T.nNoCost++; } return; } T.nOk++; T.totOk += v.tot; T.gp += (v.gp || 0); T.adOk += v.ad; T.net += (v.net || 0); T.cost += (v.cost || 0); T.ship += (v.ship || 0); });
   /* 【v1.1127】まとめ方（合算／個別／両表示）。商品-基本データなどと同じ basicRowMode を使う（どの画面で切り替えても同じ）。
        個別（each）＝商品ごとの行（親子は隣）。合算（sum）＝親子を1行（セットの合計）。両表示（both）＝セットの行の下に、親子を1件ずつ。
        合算・両表示のときは、絞り込み・検索・数（全部／出せる／まだ）もセット単位（親子のどれかが当たれば、セットごと出す） */
@@ -37145,7 +37156,7 @@ function renderSkuProfit() {
     + '</div>'
     /* 【v1.1125】粗利が出ない理由を、表の上にはっきり出す（送料がまだ／在庫金額計算くんにつながっていない／原価がまだ） */
     + ((!_zk.data && !_zk.loading) ? '<div class="pf-warn"><b>⚠ 在庫金額計算くんにつながっていないので、原価が出ていません。</b>右上の「在庫金額計算くん」の表示を確かめるか、個別-価格入力を開いてキーを入れてください。</div>' : '')
-    + (T.nNoShip ? '<div class="pf-warn"><b>⚠ 送料がまだ入っていない商品が ' + T.nNoShip + '</b>（この月に売上がある ' + T.nSold + '商品のうち）。<b>粗利・純利益は、原価と送料の両方が入ると出ます</b>' + (basic ? '（原価・原価率は、送料が無くても出しています）' : '') + '。<button class="sc-b on" onclick="_pfGoShip()">個別-価格入力で送料を入れる</button><span class="pf-warn-s">「✏️ 原価・販売価格・送料の一括入力」の中で、商品ごとの送料を続けて入れられます（1つずつなら、送料の列をダブルクリック）</span></div>' : '')
+    + (T.nNoShip ? '<div class="pf-warn"><b>⚠ 送料がまだ入っていない商品が ' + T.nNoShip + '</b>（この月に売上がある ' + T.nSold + '商品のうち）。<b>粗利・純利益は、原価と送料の両方が入ると出ます</b>' + (basic ? '（原価・原価率は、送料が無くても出しています）' : '') + '。<button class="sc-b on" onclick="_pfGoShip()" title="個別-価格入力を開いて、この ' + T.nNoShip + '商品だけを出します">この ' + T.nNoShip + '商品を、個別-価格入力で開く</button><span class="pf-warn-s">「✏️ 原価・販売価格・送料の一括入力」の中で、商品ごとの送料を続けて入れられます（1つずつなら、送料の列をダブルクリック）</span></div>' : '')
     + ((_zk.data && T.nNoCost) ? '<div class="pf-warn pf-warn2">原価がまだ入っていない商品が <b>' + T.nNoCost + '</b>あります（個別-価格入力で「まだ」のセット）。</div>' : '')
     + (basic
       ? '<div class="sp-note">その月の平均単価に一番近い販売価格を「使う販売価格」にします。原価＝総売上÷使う販売価格（＝何個ぶんか）×1つの原価。原価率＝1つの原価÷使う販売価格。送料＝何個ぶんか×1つの送料。粗利＝総売上×粗利率。純利益＝粗利−広告費（アイテムマッチ＋PR費の割り振り）。原価・送料は 個別-価格入力 で入れます。見出しを押すと並べかえ（親と子は隣に並び、親子の合計の順）。</div>'
@@ -37227,7 +37238,15 @@ function renderSkuProfit() {
   try { _kbFit('pfBox'); } catch (e) {}
   _zkAuto();
 }
-function _pfGoShip() { try { switchToView('sku-price'); renderAll(); } catch (e) {} }   /* 【v1.1125】送料を入れに、個別-価格入力へ */
+/* 【v1.1125】送料を入れに、個別-価格入力へ。【v1.1128】その月に売上があって送料がまだの商品**だけ**を出す（_spOnly。個別-価格入力の上に「✕ 全部の商品に戻す」が出る） */
+var _pfNoShipCodes = [];
+function _pfGoShip() {
+  try {
+    _spOnly = { codes: _pfNoShipCodes.slice(), ym: _pfYm, what: '送料がまだ' };
+    _spView = 'set'; _spFilter = 'all'; _spSetFilter = 'all'; _spKindF = 'all'; _spQ = ''; _spOpenP = {};
+    switchToView('sku-price'); renderAll(); renderSkuPrice();
+  } catch (e) {}
+}
 var _pfRT = null;
 function _pfRenderKeep() { clearTimeout(_pfRT); _pfRT = setTimeout(function () { var el = document.getElementById('pfSearch'), f = el && document.activeElement === el; renderSkuProfit(); if (f) { var e2 = document.getElementById('pfSearch'); if (e2) { e2.focus(); var n = e2.value.length; try { e2.setSelectionRange(n, n); } catch (_) {} } } }, 250); }
 
