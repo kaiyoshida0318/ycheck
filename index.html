@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1119 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1120 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5671,6 +5671,16 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .pf-tbl .pfb-e0 { border-right:2px solid #9db8de; } .pf-tbl .pfb-e1 { border-right:2px solid #b9a6f5; } .pf-tbl .pfb-e2 { border-right:2px solid #7fd3ae; }
 .pf-tbl .pfb-e3 { border-right:2px solid #e3b47c; } .pf-tbl .pfb-e4 { border-right:2px solid #e39bb6; } .pf-tbl .pfb-e5 { border-right:2px solid #93c9ab; }
 .pf-sum .pf-sc b { color:#6d28d9; } .pf-sum .pf-ss b { color:#047857; }
+/* ==================== 【v1.1120】粗利の画面：親子をセットで並べる（§506） ==================== */
+.kb-fam { display:inline-block; font-family:'Noto Sans JP',sans-serif; font-size:9.5px; font-weight:700; line-height:1; padding:2px 4px; border-radius:4px; margin-right:4px; vertical-align:1px; }
+.kb-fam-p { background:#dcfce7; color:#15803d; border:1px solid #86efac; }
+.kb-fam-c { background:#fef9c3; color:#a16207; border:1px solid #fde047; }
+.kb-fam-sum { margin-top:3px; font-size:10px; font-weight:700; color:#0f766e; white-space:nowrap; }
+.sp-v .kb-fam-sum { white-space:normal; line-height:1.35; }   /* 個別-価格入力は商品名の列がせまいので、折り返す */
+/* 子の行：商品コード・商品名のマスを少し下げて、左に黄色の線。親子の間の線はうすく（別のセットとの間は今までの線のまま） */
+.sp-tbl td.kb-fam-ctd { padding-left:16px !important; box-shadow:inset 3px 0 0 #fde047; background-color:#fffef5; }
+.sp-v tr.sp-hd.kb-fam-in > td { border-top:1px dashed #cbd5e1 !important; }
+.pf-tbl tr.kb-fam-in > td { border-top:1px dashed #cbd5e1; }
 </style>
 </head>
 <body>
@@ -5722,7 +5732,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1119</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1120</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -35290,6 +35300,8 @@ async function _axDownload() {
 //   【v1.1119】ADcheck v1.1739 の差分を取り込み（§505・「粗利3画面_Ycheck引き渡し_v1.1739」）：ナビを【粗利】粗利-基本データ／粗利-マーケデータ・【粗利-入力分】個別-価格入力 に。
 //     個別-価格入力＝表の幅を画面に合わせる／商品の見方（開くと下に小さな表）／原価の上書き（manualCost の ov:1）／原価をまとめて／送料・粗利・利益率の列／一括入力の直し／小窓の置き方。
 //     個別-粗利益確認はナビから外した（画面と関数は残してある。手数料の条件は 個別-価格入力の「⚙ 手数料の条件」で入れる）。SS％（楽天スーパーSALE）は入れていない。
+//   【v1.1120】親子（送り込みの代表コード＝state.productMeta[商品コード].repCode。ほかの画面と同じ結びつけ）を、粗利の画面にも使う（§506）：
+//     親と子をいつも隣に並べる（親が上・子は商品コード順）。並べかえは、セット（親子）の合計の数字でする。_kbFamOrder を参照。
 // ════════════════════════════════════════════════════════════════
 var _ZK_URL = 'https://eqtvkoofzyingjcvksmr.supabase.co', _ZK_EMAIL = 'zaikokingaku-keisan-kun@zaikokingaku-keisan-kun.com', _ZK_SITE = 'https://kaiyoshida0318.github.io/zaikokingaku-keisan-kun/';
 var _zk = { client: null, data: null, err: '', needKey: false, loading: false };
@@ -35448,7 +35460,35 @@ var _spQ = '', _spFilter = 'all', _spSort = 'sales', _spSortDir = 'desc';
 var _spSt = null, _spList2 = [], _spShown = 0, _spSetFilter = 'all', _spDoneMap = {};
 var _spView = 'prod', _spOpenP = {};
 var _spKindF = 'all', _spKindMap = {};
-var _SP_SORT_DEF = { sales: 'desc', num: 'asc', un: 'desc', nf: 'desc' };
+var _SP_SORT_DEF = { sales: 'desc', num: 'asc', price: 'asc', un: 'desc', nf: 'desc' };
+/* ════ 【v1.1120】親子をセットで並べる（粗利-基本データ／粗利-マーケデータ／個別-価格入力／個別-粗利益確認 で共通）════
+   結びつけは Ycheck の今までのもの：state.productMeta[商品コード].repCode（送り込みの代表コード）。_basicRepKeyOf・applyRepGrouping と同じ考え方。
+   ・セットのキー＝repCode（空なら自分のコード）。親＝キーと同じコードの商品。子＝repCode が自分以外を指す商品。
+   ・並べかえは、商品ごとではなくセットごと：valOf(そのセットで今出ている商品のコードの配列, キー) が返す数字（か文字）でセットを並べ、セットの中は 親 → 子（商品コード順）。
+     数字が出せないセット（null）は、昇順でも降順でもいつも下。同じ値のときは tie(メンバー) の大きい順 → キーの順。
+   ・★絞り込みで一部の商品だけ出ているときは、出ている商品だけで合計する（出ていない親・子は足さない）。
+   戻り値：{ list:[並べたコード], info:{ コード:{ key, n（そのセットで出ている商品の数）, first（セットの先頭か）, role（'p' 親／'c' 子／''）, val（セットの値）} } } */
+function _kbFamKey(c) { var r = String(((state.productMeta || {})[c] || {}).repCode || '').trim(); return r || String(c); }
+function _kbFamRefSet() { var pm = state.productMeta || {}, o = {}; Object.keys(pm).forEach(function (c) { var r = String((pm[c] || {}).repCode || '').trim(); if (r && r !== String(c)) o[r] = 1; }); return o; }
+function _kbFamOrder(codes, valOf, dir, tie) {
+  var ref = _kbFamRefSet(), G = {}, keys = [], sg = dir === 'asc' ? 1 : -1, cmpS = function (a, b) { return String(a).localeCompare(String(b), 'ja', { numeric: true }); };
+  codes.forEach(function (c) { var k = _kbFamKey(c); if (!G[k]) { G[k] = { k: k, m: [] }; keys.push(k); } G[k].m.push(c); });
+  keys.forEach(function (k) { var g = G[k]; g.m.sort(function (a, b) { return (String(a) === k ? 0 : 1) - (String(b) === k ? 0 : 1) || cmpS(a, b); }); g.v = valOf(g.m, k); g.t = tie ? tie(g.m, k) : 0; });
+  keys.sort(function (a, b) {
+    var x = G[a].v, y = G[b].v, d = 0;
+    if (x == null && y == null) d = 0; else if (x == null) return 1; else if (y == null) return -1;
+    else d = (typeof x === 'string' || typeof y === 'string') ? cmpS(x, y) * sg : (x - y) * sg;
+    return d || (G[b].t - G[a].t) || cmpS(a, b);
+  });
+  var list = [], info = {};
+  keys.forEach(function (k) { var g = G[k]; g.m.forEach(function (c, i) { var r = String(((state.productMeta || {})[c] || {}).repCode || '').trim(); list.push(c); info[c] = { key: k, n: g.m.length, first: i === 0, role: (r && r !== String(c)) ? 'c' : ((r === String(c) || ref[String(c)]) ? 'p' : ''), val: g.v }; }); });
+  return { list: list, info: info };
+}
+function _kbFamBadge(fi) {   /* 親・子のマーク（ほかの画面の 緑＝親／黄＝子 に合わせた色） */
+  if (!fi || !fi.role) return '';
+  return fi.role === 'p' ? '<span class="kb-fam kb-fam-p" title="親（送り込みの代表コード）。子は、この下に並びます">親</span>' : '<span class="kb-fam kb-fam-c" title="' + _spEsc('子（親：' + fi.key + '）') + '">子</span>';
+}
+var _spFam = {};
 function _spCols() {   /* 列の幅（0＝残りを等分）。商品の見方／一括入力中（売上の3列なし）／セットの見方 */
   return _spView === 'prod' ? [36, 0, 0, 0, 0, 0, 84, 50, 66, 62, 62, 0] : (_spBulk ? [36, 150, 140, 150, 70, 70, 48, 56, 64, 52, 0, 0, 0, 0, 20] : [36, 150, 140, 150, 64, 70, 48, 56, 64, 52, 0, 0, 0, 0, 20, 78, 44, 60]);
 }
@@ -35480,14 +35520,21 @@ function renderSkuPrice() {
   if (q) codes = codes.filter(function (c) { return (c + ' ' + _kbName(c) + ' ' + _spYs(c).join(' ')).toLowerCase().indexOf(q) >= 0; });
   /* 並び：売上順・商品コード順・未対応の数・見つからないの数。同じボタンをもう一度押すと逆。同じ値のときは売上の多い順 */
   var _kc = function (c, kd) { var m = _spKindMap[c] || {}, n = 0; for (var x in m) if (m[x] === kd) n++; return n; }, _sg = (_spSortDir === 'asc') ? 1 : -1, _sa = function (c) { return (st.m[c] || {}).sa || 0; };
-  codes.sort(function (a, b) {
-    var d = 0;
-    if (_spSort === 'num') d = String(a).localeCompare(String(b), 'ja', { numeric: true }) * _sg;
-    else if (_spSort === 'un' || _spSort === 'nf') d = (_kc(a, _spSort) - _kc(b, _spSort)) * _sg;
-    else d = (_sa(a) - _sa(b)) * _sg;
-    return d || (_sa(b) - _sa(a)) || String(a).localeCompare(String(b));
-  });
-  if (_spSetFilter === 'near') { var _hasTodo = function (c) { var m = _spDoneMap[c] || {}; return Object.keys(m).some(function (k) { return m[k] === false; }); }, _o = {}; codes.forEach(function (c, i) { _o[c] = i; }); codes.sort(function (a, b) { return (_hasTodo(b) ? 1 : 0) - (_hasTodo(a) ? 1 : 0) || _o[a] - _o[b]; }); }
+  /* 【v1.1120】親子はセットで隣に置く。並べかえは、セットの合計（売上＝合計／販売価格＝セットの中で一番安い価格／未対応・見つからない＝数の合計／商品コード＝親のコード）でする */
+  var _sum = function (m, f) { var t = 0; m.forEach(function (c) { t += f(c); }); return t; };
+  var _minP = function (m) { var mn = null; m.forEach(function (c) { _spSkuRows(c).forEach(function (k) { if (k.p > 0 && (mn == null || k.p < mn)) mn = k.p; }); }); return mn; };
+  var _fo = _kbFamOrder(codes, function (m, k) {
+    if (_spSort === 'num') return String(k);
+    if (_spSort === 'un' || _spSort === 'nf') return _sum(m, function (c) { return _kc(c, _spSort); });
+    if (_spSort === 'price') return _minP(m);
+    return _sum(m, _sa);
+  }, _spSortDir, function (m) { return _sum(m, _sa); });
+  codes = _fo.list; _spFam = _fo.info;
+  if (_spSetFilter === 'near') {   /* まだ＋周辺：まだのセットがある親子を上へ（親子は離さない） */
+    var _hasTodo = function (c) { var m = _spDoneMap[c] || {}; return Object.keys(m).some(function (k) { return m[k] === false; }); }, _ft = {}, _o = {};
+    codes.forEach(function (c, i) { _o[c] = i; if (_hasTodo(c)) _ft[_spFam[c].key] = 1; });
+    codes.sort(function (a, b) { return (_ft[_spFam[b].key] ? 1 : 0) - (_ft[_spFam[a].key] ? 1 : 0) || _o[a] - _o[b]; });
+  }
   var btn = function (on, lbl, js) { return '<button class="sp-seg' + (on ? ' on' : '') + '" onclick="' + js + '">' + lbl + '</button>'; };
   var _fp = Math.round(_gpFeePct(_spGpC) * 100) / 100;
   var h = '<div class="sp-wrap"><div class="sp-bar sp-bar1">'
@@ -35500,7 +35547,7 @@ function renderSkuPrice() {
     + '<span class="sp-lbl" title="商品ごと。入力済＝全部のセットの原価が出ている商品">商品</span><span class="sp-grp' + (_spView === 'prod' ? ' sp-grp-on' : ' sp-grp-off') + '">' + btn(_spView === 'prod' && _spFilter === 'all', '全部 ' + nAll, "_spPickView('prod','all')") + btn(_spView === 'prod' && _spFilter === 'done', '入力済 ' + nDone, "_spPickView('prod','done')") + btn(_spView === 'prod' && _spFilter === 'todo', 'まだ ' + (nAll - nDone), "_spPickView('prod','todo')") + '</span>'
     + '<span class="sp-lbl" title="個別商品コードごと。入力済＝原価が出ているセット（見つからない・原価なし・○つ不明は、まだ）' + (_zk.data ? '' : '。在庫金額計算くんを読むまでは全部まだ') + '">セット</span><span class="sp-grp' + (_spView === 'set' ? ' sp-grp-on' : ' sp-grp-off') + '">' + btn(_spView === 'set' && _spSetFilter === 'all', '全部 ' + _sAll.toLocaleString(), "_spPickView('set','all')") + btn(_spView === 'set' && _spSetFilter === 'todo', 'まだ ' + (_sAll - _sDone).toLocaleString(), "_spPickView('set','todo')") + '<button class="sp-seg' + (_spView === 'set' && _spSetFilter === 'near' ? ' on' : '') + '" onclick="_spPickView(\'set\',\'near\')" title="全部を出したまま、まだのセットを上に。まだの商品を上に並べ、商品の中でも、まだのセットを上・入力済のセット（周辺）を下にうすく出す">まだ＋周辺</button>' + '</span>'
     + '<span class="sp-grp sp-kgrp' + (_spView === 'set' ? ' sp-grp-on' : ' sp-grp-off') + '" title="セットの中身の状態で絞る。左の「全部・まだ・まだ＋周辺」と一緒に使う">' + btn(_spView === 'set' && _spKindF === 'all', 'すべて', "_spPickKind('all')") + '<button class="sp-seg sp-k-un' + (_spView === 'set' && _spKindF === 'un' ? ' on' : '') + '" onclick="_spPickKind(\'un\')" title="未対応：NE に中身が無く、そのコード自身も在庫金額計算くんに無い（まだ何とも結びついていない）セット">未対応 ' + _kN.un.toLocaleString() + '</button><button class="sp-seg sp-k-nf' + (_spView === 'set' && _spKindF === 'nf' ? ' on' : '') + '" onclick="_spPickKind(\'nf\')" title="見つからない：NE の中身は入っているが、その中の部品コードが在庫金額計算くんに無いセット">見つからない ' + _kN.nf.toLocaleString() + '</button></span>'
-    + '<span class="sp-lbl">並び</span><span class="sp-grp">' + _spSortBtn('sales', '売上', '売上（直近30日）') + _spSortBtn('num', '商品コード', '商品コード') + _spSortBtn('un', '未対応', 'その商品の未対応のセットの数') + _spSortBtn('nf', '見つからない', 'その商品の「見つからない」セットの数') + '</span>'
+    + '<span class="sp-lbl" title="親と子は、いつも隣に並びます（親が上）。並べかえは、親子の合計の数字でします">並び</span><span class="sp-grp">' + _spSortBtn('sales', '売上', '売上（直近30日）') + _spSortBtn('num', '商品コード', '商品コード') + _spSortBtn('price', '販売価格', '販売価格（親子は、セットの中で一番安い価格）') + _spSortBtn('un', '未対応', 'その商品の未対応のセットの数') + _spSortBtn('nf', '見つからない', 'その商品の「見つからない」セットの数') + '</span>'
     + '</div>' + _spZkBar() + _mcBulkBar()
     /* 【v1.1119】表の幅は画面に合わせる（中身1〜4 が残りを分ける）。商品の見方＝入力済・まだ・進み具合を右はしへ。セットの見方＝原価・原価率を中身の左へ、その右に 送料・粗利・利益率。一括入力中は売上の3列なし */
     + '<div class="sp-box" id="spBox"><table class="sp-tbl sp-v' + (_spView === 'prod' ? ' sp-pv' : '') + (_spBulk ? ' sp-bk' : '') + '">' + _spColgroup(_spCols()) + '<thead><tr><th></th><th style="text-align:left">商品コード・商品名</th>'
@@ -35520,8 +35567,8 @@ function renderSkuPrice() {
 }
 function _spPickView(v, f) { _spView = v; if (v === 'prod') { _spFilter = f; _spSetFilter = 'all'; _spKindF = 'all'; } else { _spSetFilter = f; _spFilter = 'all'; } _spOpenP = {}; renderSkuPrice(); }
 function _spSortBtn(k, lb, tip) {
-  var on = (_spSort === k), dir = on ? _spSortDir : _SP_SORT_DEF[k], ar = (k === 'num') ? (dir === 'asc' ? '▲' : '▼') : (dir === 'desc' ? '▼' : '▲');
-  var tt = tip + (k === 'num' ? (dir === 'asc' ? 'の小さい順' : 'の大きい順') : (dir === 'desc' ? 'の多い順' : 'の少ない順')) + (on ? '（もう一度押すと逆）' : '');
+  var on = (_spSort === k), dir = on ? _spSortDir : _SP_SORT_DEF[k], ar = (k === 'num' || k === 'price') ? (dir === 'asc' ? '▲' : '▼') : (dir === 'desc' ? '▼' : '▲');
+  var tt = tip + (k === 'num' ? (dir === 'asc' ? 'の小さい順' : 'の大きい順') : k === 'price' ? (dir === 'asc' ? 'の安い順' : 'の高い順') : (dir === 'desc' ? 'の多い順' : 'の少ない順')) + (on ? '（もう一度押すと逆）' : '');
   return '<button class="sp-seg' + (on ? ' on' : '') + '" onclick="_spSortPick(\'' + k + '\')" title="' + tt + '">' + lb + (on ? '<span class="sp-sar">' + ar + '</span>' : '') + '</button>';
 }
 function _spSortPick(k) { if (_spSort === k) _spSortDir = (_spSortDir === 'asc' ? 'desc' : 'asc'); else { _spSort = k; _spSortDir = _SP_SORT_DEF[k]; } renderSkuPrice(); }
@@ -35546,9 +35593,11 @@ function _spBlock(c) {
   var nPr = {}; K0.forEach(function (k) { if (k.p > 0) nPr[k.p] = 1; }); nPr = Object.keys(nPr).length;
   /* 【v1.1119】原価をまとめて：原価が無い中身のコードに、同じ1個の原価をまとめて入れる（在庫金額計算くんにつながっているとき・一括入力中でないとき） */
   var mcBtn = function () { var mc = (_zk.data && !_spBulk) ? _mcMissCodes(c) : []; return mc.length ? '<div><button class="sp-mcall" data-mcall="' + ce + '" onclick="_mcAllOpen(event,this.getAttribute(\'data-mcall\'))" title="' + _spEsc('原価が無い中身 ' + mc.length + 'コードに、同じ原価をまとめて入れる\n' + mc.slice(0, 12).join('\n') + (mc.length > 12 ? '\n…ほか' + (mc.length - 12) : '')) + '">＋原価をまとめて <b>' + mc.length + '</b></button></div>' : ''; };
+  var fi = _spFam[c], famLine = '';
+  if (fi && fi.first && fi.n > 1) { var _fs = 0; (_spList2 || []).forEach(function (x) { if (_spFam[x] && _spFam[x].key === fi.key) _fs += ((st.m[x] || {}).sa || 0); }); famLine = '<div class="kb-fam-sum" title="この親子（今出ている ' + fi.n + '商品）の、直近30日の売上の合計。並べかえは、この親子の合計の数字でしています">親子 ' + fi.n + '商品・セット計 ' + _spYen(_fs) + '</div>'; }
   var head = function () {
     return '<td rowspan="' + n + '" style="vertical-align:top">' + (img ? '<img loading="lazy" src="' + _spEsc(img) + '" class="sp-img" onerror="this.style.visibility=\'hidden\'">' : '') + '</td>'
-      + '<td rowspan="' + n + '" style="text-align:left;vertical-align:top"><div class="sp-num">' + ce + '</div><div class="sp-name2" title="' + _spEsc(nm) + '">' + _spEsc(nm) + '</div><div class="sp-sub" style="margin-top:2px">' + K0.length + 'セット・' + nPr + '価格' + (K.length !== K0.length && _spView !== 'prod' ? '（' + K.length + 'を表示）' : '') + (K0[0] && K0[0].virt ? '<span class="sp-ya" title="基礎情報インポートでまだ入っていない商品です。商品コードで1セットとして出しています">CSVまだ</span>' : '') + '</div>' + mcBtn() + '</td>';
+      + '<td rowspan="' + n + '" class="' + (fi && fi.role === 'c' ? 'kb-fam-ctd' : '') + '" style="text-align:left;vertical-align:top"><div class="sp-num">' + _kbFamBadge(fi) + ce + '</div><div class="sp-name2" title="' + _spEsc(nm) + '">' + _spEsc(nm) + '</div>' + famLine + '<div class="sp-sub" style="margin-top:2px">' + K0.length + 'セット・' + nPr + '価格' + (K.length !== K0.length && _spView !== 'prod' ? '（' + K.length + 'を表示）' : '') + (K0[0] && K0[0].virt ? '<span class="sp-ya" title="基礎情報インポートでまだ入っていない商品です。商品コードで1セットとして出しています">CSVまだ</span>' : '') + '</div>' + mcBtn() + '</td>';
   };
   var t30 = [(a.sa ? _spYen(a.sa) : '<span style="color:#cbd5e1">—</span>'), (a.o || 0).toLocaleString(), (a.o > 0 ? _spYen(a.sa / a.o) : '—')];
   var tail = function () { if (_spBulk) return '';   /* 一括入力中は売上の3列なし */ return t30.map(function (x) { return '<td rowspan="' + n + '" style="vertical-align:top" class="sp-t30">' + x + '</td>'; }).join(''); };
@@ -35562,7 +35611,7 @@ function _spBlock(c) {
     var dn = 0, ps = {}, cs = [], rs = []; K0.forEach(function (k) { if (k.p > 0) ps[k.p] = 1; if (_spSkuDone(k)) { dn++; var S = _scSum(_spNeList(k).list); cs.push(S.sum); if (k.p > 0) rs.push(S.sum / k.p * 100); } });
     var pl = Object.keys(ps).map(Number).sort(function (x, y) { return x - y; }), cmin = cs.length ? Math.min.apply(null, cs) : null, cmax = cs.length ? Math.max.apply(null, cs) : null, rmin = rs.length ? Math.min.apply(null, rs) : null, rmax = rs.length ? Math.max.apply(null, rs) : null, pct = Math.round(dn / K0.length * 100);
     var rc = function (r) { return r >= 50 ? '#dc2626' : (r >= 35 ? '#ea580c' : '#15803d'); };
-    h = '<tr class="sp-r sp-hd sp-fold' + (op ? ' sp-open' : '') + '" data-code="' + ce + '">' + head()
+    h = '<tr class="sp-r sp-hd sp-fold' + (op ? ' sp-open' : '') + (fi && !fi.first ? ' kb-fam-in' : '') + '" data-code="' + ce + '">' + head()
       + '<td style="text-align:left"><button class="sp-fopen' + (op ? ' on' : '') + '" onclick="_spToggleP(this.closest(\'tr\').getAttribute(\'data-code\'))" title="' + (op ? 'セットをたたむ' : 'この商品のセットを全部見る') + '">' + (op ? '▼ たたむ' : '▶ セット 全' + K0.length + '件') + '</button></td>'
       + '<td style="text-align:left">' + (pl.length ? '<b class="sp-pr">' + _spYen(pl[0]) + (pl.length > 1 ? '〜' + _spYen(pl[pl.length - 1]) : '') + '</b> <span class="sp-fs">' + pl.length + '価格</span>' : _spPrTxt(0)) + '</td>'
       + '<td class="sc-c sp-tot">' + (cmin != null ? '<b>' + _spYen(cmin) + '</b>' + (cmax !== cmin ? '<div class="sp-frg">〜' + _spYen(cmax) + '</div>' : '') : '<span style="color:#cbd5e1">—</span>') + '</td>'
@@ -35576,7 +35625,7 @@ function _spBlock(c) {
   }
   K.forEach(function (k, i) {
     var f = (i === 0);
-    h += '<tr class="sp-r' + (f ? ' sp-hd' : '') + (_near && k._dn ? ' sp-nd' : '') + '"' + (f ? ' data-code="' + ce + '"' : '') + '>' + (f ? head() : '') + setTds(k) + (f ? tail() : '') + '</tr>';
+    h += '<tr class="sp-r' + (f ? ' sp-hd' : '') + (f && fi && !fi.first ? ' kb-fam-in' : '') + (_near && k._dn ? ' sp-nd' : '') + '"' + (f ? ' data-code="' + ce + '"' : '') + '>' + (f ? head() : '') + setTds(k) + (f ? tail() : '') + '</tr>';
   });
   return { h: h, n: n };
 }
@@ -36568,11 +36617,14 @@ function _renderSkuGp() {
   if (_gpF === 'cost') codes = codes.filter(function (c) { return data[c].noCost; });
   if (q) codes = codes.filter(function (c) { return (c + ' ' + _kbName(c)).toLowerCase().indexOf(q) >= 0; });
   var _sa = function (c) { return (st.m[c] || {}).sa || 0; }, _minRate = function (c) { var m = null; data[c].R.forEach(function (o) { if (o.k.rate != null && (m == null || o.k.rate < m)) m = o.k.rate; }); return m; };
-  codes.sort(function (a, b) {
-    if (_gpSort === 'num') return String(a).localeCompare(String(b), 'ja', { numeric: true });
-    if (_gpSort === 'rate') { var x = _minRate(a), y = _minRate(b); if (x == null && y == null) return _sa(b) - _sa(a); if (x == null) return 1; if (y == null) return -1; return x - y || _sa(b) - _sa(a); }
-    return _sa(b) - _sa(a) || String(a).localeCompare(String(b));
-  });
+  /* 【v1.1120】親子はセットで隣に置く（売上＝セットの合計／一番低い利益率＝セットの中で一番低い値／商品コード＝親のコード） */
+  var _fsum = function (m) { var t = 0; m.forEach(function (c) { t += _sa(c); }); return t; };
+  var _gfo = _kbFamOrder(codes, function (m, k) {
+    if (_gpSort === 'num') return String(k);
+    if (_gpSort === 'rate') { var mn = null; m.forEach(function (c) { var x = _minRate(c); if (x != null && (mn == null || x < mn)) mn = x; }); return mn; }
+    return _fsum(m);
+  }, (_gpSort === 'num' || _gpSort === 'rate') ? 'asc' : 'desc', _fsum);
+  codes = _gfo.list; var _gpFam = _gfo.info;
   var btn = function (on, lbl, js, tip) { return '<button class="sp-seg' + (on ? ' on' : '') + '" onclick="' + js + '"' + (tip ? ' title="' + tip + '"' : '') + '>' + lbl + '</button>'; };
   var h = '<div class="sp-wrap gp-wrap"><div class="sp-bar gp-bar">'
     + '<span class="mi-srch"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.8"></circle><path d="M10.4 10.4L14.5 14.5"></path></svg><input type="text" id="gpSearch" placeholder="商品コード・商品名" value="' + _spEsc(_gpQ) + '" oninput="_gpQ=this.value;_gpRenderKeep()"></span>'
@@ -36592,7 +36644,7 @@ function _renderSkuGp() {
   shown.forEach(function (c) {
     var R = data[c].R, g = _gpGet(c), img = _kbImg(c), nm = _kbName(c), a = st.m[c] || {}, n = Math.max(1, R.length), ce = _spEsc(c);
     var head = '<td rowspan="' + n + '" style="vertical-align:top">' + (img ? '<img loading="lazy" src="' + _spEsc(img) + '" class="sp-img" onerror="this.style.visibility=\'hidden\'">' : '') + '</td>'
-      + '<td rowspan="' + n + '" class="gp-pc"><div class="sp-num">' + ce + '</div><div class="sp-name2" title="' + _spEsc(nm) + '">' + _spEsc(nm) + '</div>'
+      + '<td rowspan="' + n + '" class="gp-pc' + (_gpFam[c] && _gpFam[c].role === 'c' ? ' kb-fam-ctd' : '') + '"><div class="sp-num">' + _kbFamBadge(_gpFam[c]) + ce + '</div><div class="sp-name2" title="' + _spEsc(nm) + '">' + _spEsc(nm) + '</div>'
       + '<div class="gp-pship"><span>この商品の送料 ¥</span><input class="gp-in gp-ps" data-c="' + ce + '" data-f="pship" inputmode="decimal" value="' + _spEsc(g.ship != null ? g.ship : '') + '" placeholder="送料" oninput="_gpIn(this)" onkeydown="_gpKey(event,this)"></div>'
       + '<div class="sp-sub" style="margin-top:3px">直近30日 ' + (a.sa ? _spYen(a.sa) : '¥0') + '・' + (a.o || 0).toLocaleString() + '件</div></td>';
     if (!R.length) { h += '<tr class="gp-r gp-hd" data-code="' + ce + '">' + head + '<td colspan="10" style="text-align:left;color:var(--text3)">販売価格がまだありません（個別-価格入力の「基礎情報インポート」か「一括入力」で入れてください）</td></tr>'; return; }
@@ -36776,12 +36828,22 @@ function renderSkuProfit() {
   Object.keys(D).forEach(function (k) { D[k].sort(function (x, y) { return y - x; }); }); _pfDist = D;
   var KEY = { tot: 'tot', profit: 'gp', profitrate: 'rate', netprofit: 'net', netrate: 'nr', im: 'im', pr: 'pr', ord: 'ord', avg: 'avg', pfcost: 'cost', pfcostrate: 'cr', pfship: 'ship', ad: 'ad' }, sg = _pfSortDir === 'asc' ? 1 : -1;
   var sk = _pfSortK; if (basic ? (sk === 'im' || sk === 'pr' || sk === 'ord' || sk === 'avg') : (sk === 'pfcost' || sk === 'pfcostrate' || sk === 'pfship' || sk === 'ad')) sk = 'tot';   /* もう片方の画面にしか無い列で並べていたら、総売上で */
-  codes.sort(function (a, b) {
-    if (sk === 'code') return String(a).localeCompare(String(b), 'ja', { numeric: true }) * sg;
-    var k = KEY[sk] || 'tot', x = V[a][k], y = V[b][k];
-    if (x == null && y == null) return V[b].tot - V[a].tot; if (x == null) return 1; if (y == null) return -1;   /* 出せない商品はいつも下 */
-    return (x - y) * sg || (V[b].tot - V[a].tot);
-  });
+  /* 【v1.1120】親子はセットで隣に置く。並べかえは、セット（今出ている親子）の合計の数字でする：
+       金額・件数＝合計／粗利率＝粗利の合計÷総売上の合計／純利益率＝純利益の合計÷総売上の合計／原価率＝原価の合計÷総売上の合計／平均単価＝総売上の合計÷個数の合計／商品コード＝親のコード。
+       率は、その数字が出ている商品だけで出す。1つも出ていないセットは、いつも下 */
+  var k0 = KEY[sk] || 'tot';
+  var famVal = function (m, key, kk) {
+    kk = kk || k0;
+    var sum = function (f) { var t = 0, n = 0; m.forEach(function (c) { var x = V[c][f]; if (x != null) { t += x; n++; } }); return n ? t : null; };
+    var ratio = function (f) { var a = 0, b = 0, n = 0; m.forEach(function (c) { var v = V[c]; if (v[f] != null && v.tot > 0) { a += v[f]; b += v.tot; n++; } }); return (n && b > 0) ? a / b * 100 : null; };
+    if (kk === 'rate') return ratio('gp'); if (kk === 'nr') return ratio('net'); if (kk === 'cr') return ratio('cost');
+    if (kk === 'avg') { var a = 0, b = 0; m.forEach(function (c) { var v = V[c]; if (v.avg > 0 && v.tot > 0) { a += v.tot; b += v.tot / v.avg; } }); return b > 0 ? a / b : null; }
+    return sum(kk);
+  };
+  var _pfo = _kbFamOrder(codes, function (m, key) { return sk === 'code' ? String(key) : famVal(m, key); }, _pfSortDir, function (m) { var t = 0; m.forEach(function (c) { t += V[c].tot; }); return t; });
+  codes = _pfo.list; var FI = _pfo.info;
+  var SKL = { tot: '総売上', gp: '粗利', rate: '粗利率', net: '純利益', nr: '純利益率', im: 'アイテムマッチ', pr: 'PR費', ord: '件数', avg: '平均単価', cost: '原価', cr: '原価率', ship: '送料', ad: '広告費' };
+  var famTxt = function (kk, x) { return x == null ? '—' : ((kk === 'rate' || kk === 'nr' || kk === 'cr') ? x.toFixed(1) + '%' : (kk === 'ord' ? Math.round(x).toLocaleString() : _gpYen(x))); };
   var btn = function (on, lbl, js, tip) { return '<button class="sp-seg' + (on ? ' on' : '') + '" onclick="' + js + '"' + (tip ? ' title="' + tip + '"' : '') + '>' + lbl + '</button>'; };
   var TH = function (k, lab, cls, tip, w) { return '<th class="pf-s ' + (cls || '') + (sk === k ? ' on' + (_pfSortDir === 'asc' ? ' asc' : '') : '') + '" style="width:' + w + 'px" onclick="_pfSort(\'' + k + '\')" title="' + _spEsc(tip || '') + '">' + lab + '</th>'; };
   var dash = '<span style="color:var(--text3)">—</span>', cover = T.tot > 0 ? T.totOk / T.tot * 100 : null;
@@ -36800,8 +36862,8 @@ function renderSkuProfit() {
     + (Q.daily ? '<span class="pf-tag" title="この月は日別データの月です。日別データには個数が無いので、平均単価＝総売上 ÷ 件数 で出しています（まとめ買いが多い商品は、平均単価が高めに出ます）">平均単価は件数で計算</span>' : '')
     + '</div>'
     + (basic
-      ? '<div class="sp-note">その月の平均単価に一番近い販売価格を「使う販売価格」にします。原価＝総売上÷使う販売価格（＝何個ぶんか）×1つの原価。原価率＝1つの原価÷使う販売価格。送料＝何個ぶんか×1つの送料。粗利＝総売上×粗利率。純利益＝粗利−広告費（アイテムマッチ＋PR費の割り振り）。原価・送料は 個別-価格入力 で入れます。見出しを押すと並べかえ（もう一度で逆）。</div>'
-      : '<div class="sp-note">粗利率＝その月の平均単価に一番近い販売価格の利益率（個別-価格入力の「利益率」と同じ式）。粗利＝総売上×粗利率。純利益＝粗利−（アイテムマッチ＋PR費）。PR費は、その月の PR実績額を「売上×max(7%, 料率)」の比で割り振ったもの（合計は実績額と同じ）。数字の色：上位10% 青・10〜20% 緑・下位20〜10% オレンジ・下位10% 赤・マイナスはいつも赤。見出しを押すと並べかえ（もう一度で逆）。</div>')
+      ? '<div class="sp-note">その月の平均単価に一番近い販売価格を「使う販売価格」にします。原価＝総売上÷使う販売価格（＝何個ぶんか）×1つの原価。原価率＝1つの原価÷使う販売価格。送料＝何個ぶんか×1つの送料。粗利＝総売上×粗利率。純利益＝粗利−広告費（アイテムマッチ＋PR費の割り振り）。原価・送料は 個別-価格入力 で入れます。見出しを押すと並べかえ（親と子は隣に並び、親子の合計の順）。</div>'
+      : '<div class="sp-note">粗利率＝その月の平均単価に一番近い販売価格の利益率（個別-価格入力の「利益率」と同じ式）。粗利＝総売上×粗利率。純利益＝粗利−（アイテムマッチ＋PR費）。PR費は、その月の PR実績額を「売上×max(7%, 料率)」の比で割り振ったもの（合計は実績額と同じ）。数字の色：上位10% 青・10〜20% 緑・下位20〜10% オレンジ・下位10% 赤・マイナスはいつも赤。見出しを押すと並べかえ（親と子は隣に並び、親子の合計の順）。</div>')
     + '<div class="sp-box pf-box" id="pfBox"><table class="sp-tbl pf-tbl' + (basic ? ' pfb-tbl' : '') + '"><thead><tr><th style="width:36px"></th>' + TH('code', '商品コード・商品名', 'pf-l', '商品コードの順', 250);
   var tG = '総売上 × 粗利率', tGr = '使う販売価格（平均単価に一番近い販売価格）での利益率', tN = '粗利 − 広告費（アイテムマッチ ＋ PR費）', tNr = '純利益 ÷ 総売上';
   if (basic) {
@@ -36821,7 +36883,12 @@ function renderSkuProfit() {
   var sp = function (k, val, txt) { return '<span class="c-' + _pfRk(k, val) + '">' + txt + '</span>'; };
   codes.slice(0, _pfMax).forEach(function (c) {
     var v = V[c], img = _kbImg(c), nm = _kbName(c), ce = _spEsc(c);
-    var hd = '<tr class="pf-r"><td>' + (img ? '<img loading="lazy" src="' + _spEsc(img) + '" class="sp-img" onerror="this.style.visibility=\'hidden\'">' : '') + '</td><td class="pf-l"><div class="sp-num">' + ce + '</div><div class="pf-nm" title="' + _spEsc(nm) + '">' + _spEsc(nm) + '</div></td><td class="gp-v' + (basic ? ' pfb-e0' : '') + '">' + (v.tot > 0 ? _gpYen(v.tot) : dash) + '</td>';
+    var fi = FI[c], famLine = '';
+    if (fi && fi.first && fi.n > 1) {   /* 親子の先頭の行に、セット計（今の並びの列の数字。商品コード順のときは総売上） */
+      var _m = codes.filter(function (x) { return FI[x].key === fi.key; }), _kk = sk === 'code' ? 'tot' : k0;
+      famLine = '<div class="kb-fam-sum" title="' + _spEsc('この親子（今出ている ' + fi.n + '商品）の合計\n総売上 ' + famTxt('tot', famVal(_m, fi.key, 'tot')) + '\n粗利 ' + famTxt('gp', famVal(_m, fi.key, 'gp')) + '（' + famTxt('rate', famVal(_m, fi.key, 'rate')) + '）\n純利益 ' + famTxt('net', famVal(_m, fi.key, 'net')) + '（' + famTxt('nr', famVal(_m, fi.key, 'nr')) + '）\n並べかえは、この親子の合計の数字でしています') + '">親子 ' + fi.n + '商品・セット計 ' + SKL[_kk] + ' ' + famTxt(_kk, famVal(_m, fi.key, _kk)) + '</div>';
+    }
+    var hd = '<tr class="pf-r' + (fi && !fi.first ? ' kb-fam-in' : '') + '"><td>' + (img ? '<img loading="lazy" src="' + _spEsc(img) + '" class="sp-img" onerror="this.style.visibility=\'hidden\'">' : '') + '</td><td class="pf-l' + (fi && fi.role === 'c' ? ' kb-fam-ctd' : '') + '"><div class="sp-num">' + _kbFamBadge(fi) + ce + '</div><div class="pf-nm" title="' + _spEsc(nm) + '">' + _spEsc(nm) + '</div>' + famLine + '</td><td class="gp-v' + (basic ? ' pfb-e0' : '') + '">' + (v.tot > 0 ? _gpYen(v.tot) : dash) + '</td>';
     var endN = basic ? ' pfb-e4' : ' pf-end', endG = basic ? ' pfb-e3' : '';
     var adTip = 'アイテムマッチ ' + _gpYen(v.im) + ' ＋ PR費 ' + (v.pr == null ? 'なし（この月は PR実績が無い）' : _gpYen(v.pr));
     var adTds = basic
