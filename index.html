@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1131 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1132 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5836,6 +5836,14 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .fy-tbl td.fy-p.fy-ads{color:#64748b}
 .fy-tbl td.fy-adt{font-weight:800}
 .fy-tbl td.fy-p.fy-adt{font-weight:700}
+/* 【v1.1132】PR実績額の予測値（§520） */
+.fy-q{font-family:'DM Mono',monospace;font-weight:800;color:#d97706;margin-left:1px;cursor:help}
+.fy-tbl td.fy-gs{color:#94a3b8!important;font-style:italic;font-weight:500!important}
+.fy-tbl td.fy-gs .fy-c{font-style:normal}
+.zd-guess, .zd-guess *{color:#94a3b8!important;font-style:italic;font-weight:500!important;background:transparent!important}
+.zd-guess > b{color:#d97706!important;font-style:normal;font-weight:800!important;margin-left:1px}
+.zd-guess-note{font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:3px 8px;white-space:nowrap;cursor:help}
+.zd-guess-note b{color:#d97706;margin-right:2px}
 .fy-ft{padding:10px 14px;font-size:11px;color:#64748b;line-height:1.7}
 /* ── Ycheck 用 ── 年度別のときは、月別の表のための切り替え（月途中・トップ15・比率表記・配色の説明など）を隠す。右はしの道具（説明・CSV・上部を隠す）は残す */
 #view-graphdata.zd-fy #zdModePair ~ *:not(#zdRightTools):not(.yc-hdr12-btn):not(.yc-reflect-btn):not(.yc-reflect-wrap) { display:none !important; }
@@ -5891,7 +5899,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1131</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1132</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -6893,6 +6901,8 @@ img.yf-link:hover{outline:2px solid #0f766e}
             <b class="c-g1">上位10%</b><b class="c-g2">上位20%</b><b class="c-bk">中間</b><b class="c-o">下位20%</b><b class="c-r">下位10%</b>
             <span id="zdColorScope" style="color:var(--text3)">（直近1年）</span>
           </span>
+          <!-- 【v1.1132】PR実績額の予測値の説明（予測値を出しているときだけ） -->
+          <span id="zdGuessNote" class="zd-guess-note" style="display:none"></span>
           <span id="zdRightTools" style="margin-left:auto;display:inline-flex;gap:6px;align-items:center">
             <!-- 【v1.0552】表の周りの説明文はここを押したときだけ出す（既定は畳む） -->
             <button type="button" id="zdHelpBtn" onclick="_zdSetHelp(!_zdHelp)">❓ 下部説明</button>
@@ -19980,6 +19990,41 @@ function _zdCohortFirstCellHtml(r, pad, fs, vbd) {
 //     ・粗利＝その月の商品ごとの粗利（_pfVals。粗利-基本データと同じ）の合計。原価・送料が入っていない商品のぶんは入らない
 //     ・純利益＝粗利 − 広告実績
 // ============================================================================
+// ============================================================================
+// 【v1.1132】PR実績額の「予測値」（§520）
+//   PRオプションのレポートを取り込む前の月（prCost が null で、最初に PR のデータがある月より前）は、PR実績額が無い。
+//   そのままだと昔の月の広告実績が小さく見えて、前年比がおかしくなるので、仮の数字を入れる。
+//   出し方：PR のデータがそろっている月（途中の月・日数が足りない月は外す）の
+//       PR率 ＝ PR実績額の合計 ÷ 総売上の合計      7%超の率 ＝ PR実績額(7%超)の合計 ÷ 総売上の合計
+//     を出して、昔の月は その月の総売上 × 率。
+//   ★仮の数字には _prGuess:true を付ける。画面では必ず後ろに「?」を付ける（本物と見分けるため）。
+//   ★行は写しを作って書き換える（_zenMonthlyRows の元の行・保存データは変えない）。CSV・グラフ・ほかの画面には入れない。
+// ============================================================================
+function _zdPrGuessInfo(rows) {
+  try {
+    var ms = (rows || []).filter(function (r) { return r && /^\d{4}-\d{2}$/.test(String(r.month)); }); if (!ms.length) return null;
+    var cut = 0; try { cut = _zdLatestCut() || 0; } catch (e) {}
+    var latest = ms.map(function (r) { return r.month; }).sort().pop(), first = null, sp = 0, so = 0, st = 0, sto = 0, n = 0, list = [];
+    ms.forEach(function (r) {
+      if (r.prCost != null && (first == null || r.month < first)) first = r.month;
+      if (!(r.prCost > 0) || !(r.totSales > 0) || r._prPartial || (cut && r.month === latest)) return;
+      sp += r.prCost; st += r.totSales; n++; list.push(r.month); if (r.prOver != null) { so += r.prOver; sto += r.totSales; }
+    });
+    if (!first || !n || !(st > 0)) return null; list.sort();
+    return { rate: sp / st, overRate: sto > 0 ? so / sto : null, first: first, n: n, from: list[0], to: list[list.length - 1] };
+  } catch (e) { return null; }
+}
+function _zdPrGuessApply(rows, G) {
+  if (!G) return rows || [];
+  return (rows || []).map(function (r) {
+    if (!r || r.prCost != null || !/^\d{4}-\d{2}$/.test(String(r.month)) || !(r.month < G.first) || !(r.totSales > 0)) return r;
+    var o = Object.assign({}, r), tot = +r.totSales, sp = +r.spend || 0;
+    o._prGuess = true; o.prCost = tot * G.rate;
+    if (G.overRate != null) { o.prOver = tot * G.overRate; o.prBase = o.prCost - o.prOver; var den = sp + o.prOver; o.prSalesRoas = den > 0 ? Math.round(tot / den * 100) : null; }   /* PR売上ROAS（総売上÷PR実績額(7%超)）は入れない：予測値だとどの月も同じ数字になって意味が無いため */
+    return o;
+  });
+}
+function _zdPrGuessText(G) { return G ? ('PR実績額の予測値です（PRオプションのレポートが入っていない月）。\n' + G.from.replace('-', '/') + '〜' + G.to.replace('-', '/') + ' の ' + G.n + 'か月の平均（PR実績額 ÷ 総売上 ＝ ' + (G.rate * 100).toFixed(1) + '%' + (G.overRate != null ? '、うち7%超 ' + (G.overRate * 100).toFixed(1) + '%' : '') + '）を、その月の総売上に掛けた仮の数字です') : ''; }
 var ZD_FY_START_MONTH = 5, _zdFySel = null;
 function _zdFyOf(ym) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7); return m >= ZD_FY_START_MONTH ? y : y - 1; }
 function _zdFyMonths(fy) { var a = []; for (var i = 0; i < 12; i++) { var m = ZD_FY_START_MONTH + i, y = fy; if (m > 12) { m -= 12; y++; } a.push(y + '-' + String(m).padStart(2, '0')); } return a; }
@@ -19987,10 +20032,11 @@ function _zdSetFy(v) { _zdFySel = +v; renderGraphData(); }
 window._zdSetFy = _zdSetFy;
 function _zdRenderFy(wrap) {
   var rows = []; try { rows = _zenMonthlyRows() || []; } catch (e) {}
+  var G = _zdPrGuessInfo(rows); rows = _zdPrGuessApply(rows, G);   /* 【v1.1132】昔の月の PR実績額に予測値を入れる（§520） */
   var rowBy = {}; rows.forEach(function (r) { if (r && /^\d{4}-\d{2}$/.test(String(r.month))) rowBy[r.month] = r; });
   var yms = Object.keys(rowBy).sort(); if (!yms.length) { wrap.innerHTML = '<div style="padding:50px;text-align:center;color:var(--text3)">データがありません</div>'; return; }
   var cut = _zdLatestCut(), latest = yms[yms.length - 1];
-  var rowCut = {}; if (cut) { try { (_zenMonthlyRowsCut(cut) || []).forEach(function (r) { rowCut[r.month] = r; }); } catch (e) {} }
+  var rowCut = {}; if (cut) { try { _zdPrGuessApply(_zenMonthlyRowsCut(cut) || [], G).forEach(function (r) { rowCut[r.month] = r; }); } catch (e) {} }
   var fys = []; yms.forEach(function (c) { var f = _zdFyOf(c); if (fys.indexOf(f) < 0) fys.push(f); }); fys.sort(function (a, b) { return b - a; });
   if (_zdFySel == null || fys.indexOf(_zdFySel) < 0) _zdFySel = fys[0]; var FY = _zdFySel, PY = FY - 1;
   try { _zkAuto(); } catch (e) {}
@@ -20006,9 +20052,11 @@ function _zdRenderFy(wrap) {
   var M = function (ym, c) {
     var r = c ? rowCut[ym] : rowBy[ym]; if (!r) return null; var tot = +r.totSales || 0, ad = (+r.spend || 0) + (+r.prCost || 0); if (!(tot > 0) && !(ad > 0)) return null;
     var P = c ? null : pfOf(ym);
-    return { tot: tot, as: +r.adSales || 0, im: +r.spend || 0, pr: +r.prCost || 0, ad: ad, gp: P ? P.gp : null, net: P ? P.gp - ad : null, cover: P ? P.cover : null };
+    return { tot: tot, as: +r.adSales || 0, im: +r.spend || 0, pr: +r.prCost || 0, ad: ad, pe: !!r._prGuess, gp: P ? P.gp : null, net: P ? P.gp - ad : null, cover: P ? P.cover : null };
   };
   var KEYS = [['tot', '総売上'], ['as', '広告売上'], ['im', 'アイテムマッチ'], ['pr', 'PR実績額'], ['ad', '広告実績'], ['roas', '売上ROAS'], ['gp', '粗利'], ['net', '純利益']];
+  /* 【v1.1132】予測値が入っている数字（PR実績額・広告実績・売上ROAS・純利益）の後ろに ? */
+  var GK = { pr: 1, ad: 1, roas: 1, net: 1 }, GT = escapeHtml(_zdPrGuessText(G)).replace(/\n/g, '&#10;'), q = function (o, k, v) { return (o && o.pe && GK[k] && v != null) ? '<span class="fy-q" title="' + GT + '">?</span>' : ''; }, gcl = function (o, k, v) { return (o && o.pe && GK[k] && v != null) ? ' fy-gs' : ''; };
   var roas = function (o) { return (o && o.ad > 0 && o.tot > 0) ? o.tot / o.ad * 100 : null; };
   var val = function (o, k) { if (!o) return null; return k === 'roas' ? roas(o) : o[k]; };
   var fmtV = function (v, k) { if (v == null) return '<span style="color:#cbd5e1">—</span>'; if (k === 'roas') return Math.round(v).toLocaleString() + '%'; return (v < 0 ? '−' : '') + '¥' + Math.abs(Math.round(v)).toLocaleString(); };
@@ -20021,15 +20069,15 @@ function _zdRenderFy(wrap) {
   };
   var mF = _zdFyMonths(FY), mP = _zdFyMonths(PY), L = [], doneIdx = [];
   for (var i = 0; i < 12; i++) { var a = mF[i], b = mP[i], part = !!(cut && a === latest), fut = (a > latest), A = fut ? null : M(a, 0), B = M(b, 0), Bc = part ? M(b, cut) : null; L.push({ i: i, a: a, b: b, part: part, fut: fut, A: A, B: B, Bc: Bc }); if (A && !part) doneIdx.push(i); }
-  var sum = function (list) { var o = { tot: 0, as: 0, im: 0, pr: 0, ad: 0, gp: null, net: null, n: 0, ng: 0 }; list.forEach(function (x) { if (!x) return; o.n++; o.tot += x.tot; o.as += x.as; o.im += x.im; o.pr += x.pr; o.ad += x.ad; if (x.gp != null) { o.gp = (o.gp || 0) + x.gp; o.net = (o.net || 0) + x.net; o.ng++; } }); return o.n ? o : null; };
-  var avg = function (o) { if (!o || !o.n) return null; return { tot: o.tot / o.n, as: o.as / o.n, im: o.im / o.n, pr: o.pr / o.n, ad: o.ad / o.n, gp: (o.gp != null && o.ng) ? o.gp / o.ng : null, net: (o.net != null && o.ng) ? o.net / o.ng : null }; };
+  var sum = function (list) { var o = { tot: 0, as: 0, im: 0, pr: 0, ad: 0, gp: null, net: null, n: 0, ng: 0, pe: false }; list.forEach(function (x) { if (!x) return; o.n++; if (x.pe) o.pe = true; o.tot += x.tot; o.as += x.as; o.im += x.im; o.pr += x.pr; o.ad += x.ad; if (x.gp != null) { o.gp = (o.gp || 0) + x.gp; o.net = (o.net || 0) + x.net; o.ng++; } }); return o.n ? o : null; };
+  var avg = function (o) { if (!o || !o.n) return null; return { pe: o.pe, tot: o.tot / o.n, as: o.as / o.n, im: o.im / o.n, pr: o.pr / o.n, ad: o.ad / o.n, gp: (o.gp != null && o.ng) ? o.gp / o.ng : null, net: (o.net != null && o.ng) ? o.net / o.ng : null }; };
   /* 比べる月＝選んだ年度で終わっていて、1つ前の年度にもデータがある月（無ければ、終わった月ぜんぶ） */
   var compIdx = doneIdx.filter(function (i) { return !!L[i].B; }), useIdx = compIdx.length ? compIdx : doneIdx;
   var dA = sum(useIdx.map(function (i) { return L[i].A; })), dB = sum(useIdx.map(function (i) { return L[i].B; })), fA = sum(L.map(function (x) { return x.A; })), fB = sum(L.map(function (x) { return x.B; }));
   var mlab = function (ym) { return (+ym.slice(5, 7)) + '月'; }, ylab = function (ym) { return ym.slice(0, 4); };
   var tipOf = function (o, k) { if (!o) return ''; if ((k === 'gp' || k === 'net') && o.cover != null) return ' title="粗利が出せる商品（原価・送料が入っている商品）のぶんだけです。その商品の売上は、総売上の ' + o.cover.toFixed(0) + '%' + (k === 'net' ? '&#10;純利益 ＝ 粗利 − 広告実績' : '') + '"'; if (k === 'ad') return ' title="アイテムマッチ ＋ PR実績額"'; if (k === 'im') return ' title="アイテムマッチの広告実績額"'; if (k === 'pr') return ' title="PRオプションの実績額"'; return ''; };
-  var cellsA = function (A, B, cls) { return KEYS.map(function (K) { var k = K[0], v = val(A, k); return '<td class="fy-n' + (cls || '') + (k === 'tot' ? ' fy-tot' : '') + (k === 'ad' ? ' fy-adt' : '') + ((k === 'im' || k === 'pr') ? ' fy-ads' : '') + ((k === 'gp' || k === 'net') && v != null && v < 0 ? ' fy-neg' : '') + '"' + tipOf(A, k) + '>' + fmtV(v, k) + cmp(v, val(B, k), k) + '</td>'; }).join(''); };
-  var cellsB = function (B, sub, cls) { return KEYS.map(function (K) { var k = K[0], v = val(B, k); return '<td class="fy-n fy-p' + (cls || '') + (k === 'tot' ? ' fy-tot' : '') + (k === 'ad' ? ' fy-adt' : '') + ((k === 'im' || k === 'pr') ? ' fy-ads' : '') + ((k === 'gp' || k === 'net') && v != null && v < 0 ? ' fy-neg' : '') + '"' + tipOf(B, k) + '>' + fmtV(v, k) + (sub ? '<span class="fy-c nu">' + (val(sub, k) != null ? fmtV(val(sub, k), k) : '') + '</span>' : '') + '</td>'; }).join(''); };
+  var cellsA = function (A, B, cls) { return KEYS.map(function (K) { var k = K[0], v = val(A, k); return '<td class="fy-n' + (cls || '') + (k === 'tot' ? ' fy-tot' : '') + (k === 'ad' ? ' fy-adt' : '') + ((k === 'im' || k === 'pr') ? ' fy-ads' : '') + ((k === 'gp' || k === 'net') && v != null && v < 0 ? ' fy-neg' : '') + gcl(A, k, v) + '"' + tipOf(A, k) + '>' + fmtV(v, k) + q(A, k, v) + cmp(v, val(B, k), k) + '</td>'; }).join(''); };
+  var cellsB = function (B, sub, cls) { return KEYS.map(function (K) { var k = K[0], v = val(B, k); return '<td class="fy-n fy-p' + (cls || '') + (k === 'tot' ? ' fy-tot' : '') + (k === 'ad' ? ' fy-adt' : '') + ((k === 'im' || k === 'pr') ? ' fy-ads' : '') + ((k === 'gp' || k === 'net') && v != null && v < 0 ? ' fy-neg' : '') + gcl(B, k, v) + '"' + tipOf(B, k) + '>' + fmtV(v, k) + q(B, k, v) + (sub ? '<span class="fy-c nu">' + (val(sub, k) != null ? fmtV(val(sub, k), k) + (sub.pe && GK[k] ? '?' : '') : '') + '</span>' : '') + '</td>'; }).join(''); };
   var body = '';
   for (var j = 11; j >= 0; j--) {
     var x = L[j];
@@ -20048,9 +20096,9 @@ function _zdRenderFy(wrap) {
   var cv = L.filter(function (x) { return x.A && x.A.cover != null; }), cvMin = cv.length ? Math.min.apply(null, cv.map(function (x) { return x.A.cover; })) : null;
   if (!note && !cv.length) note = '原価と送料が両方入っている商品がまだ無いので、粗利・純利益は出せません（個別-価格入力で入れると出ます）';
   if (!note && cvMin != null && cvMin < 99.5) note = '粗利・純利益は、原価と送料が入っている商品のぶんだけです（少ない月で、総売上の ' + cvMin.toFixed(0) + '%）。乗せると月ごとの割合が出ます';
-  wrap.innerHTML = '<div class="fy-bar"><b>年度別</b><span>年度は ' + ZD_FY_START_MONTH + '月〜翌年' + (ZD_FY_START_MONTH - 1) + '月</span><label>見る年度 <select id="zdFySel" onchange="_zdSetFy(this.value)">' + fys.map(function (f) { return '<option value="' + f + '"' + (f === FY ? ' selected' : '') + '>' + f + '年度</option>'; }).join('') + '</select></label><span class="fy-lg"><span class="fy-c up">+12.3%</span>＝1つ前の年度の同じ月より多い　<span class="fy-c dn">−12.3%</span>＝少ない</span>' + (note ? '<span class="fy-note">' + note + '</span>' : '') + '</div>'
+  wrap.innerHTML = '<div class="fy-bar"><b>年度別</b><span>年度は ' + ZD_FY_START_MONTH + '月〜翌年' + (ZD_FY_START_MONTH - 1) + '月</span><label>見る年度 <select id="zdFySel" onchange="_zdSetFy(this.value)">' + fys.map(function (f) { return '<option value="' + f + '"' + (f === FY ? ' selected' : '') + '>' + f + '年度</option>'; }).join('') + '</select></label><span class="fy-lg"><span class="fy-c up">+12.3%</span>＝1つ前の年度の同じ月より多い　<span class="fy-c dn">−12.3%</span>＝少ない</span>' + (G && L.some(function (x) { return (x.A && x.A.pe) || (x.B && x.B.pe); }) ? '<span class="fy-lg" title="' + GT + '"><b class="fy-q" style="margin:0">?</b>＝PR実績額が予測値（総売上 × ' + (G.rate * 100).toFixed(1) + '%）</span>' : '') + (note ? '<span class="fy-note">' + note + '</span>' : '') + '</div>'
     + '<table class="fy-tbl"><thead><tr><th colspan="' + (KEYS.length + 1) + '" class="fy-h fy-ha">' + FY + '年度<span>' + per(FY) + '</span></th><th colspan="' + (KEYS.length + 1) + '" class="fy-h fy-hp fy-div">' + PY + '年度<span>' + per(PY) + '（1つ前の年度）</span></th></tr><tr>' + head(' fy-ha2') + head(' fy-hp2').replace('fy-m fy-hp2', 'fy-m fy-hp2 fy-div') + '</tr></thead><tbody class="fy-sum">' + foot + '</tbody><tbody>' + body + '</tbody></table>'
-    + '<div class="fy-ft">・広告実績＝アイテムマッチ＋PR実績額（左の2列の合計）。売上ROAS＝総売上 ÷ 広告実績。粗利＝商品ごとの粗利（粗利-基本データと同じ計算）の合計。純利益＝粗利 − 広告実績。<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。' + (cut ? '<br>・' + (+latest.slice(5, 7)) + '月は 1〜' + cut + '日 までのデータです。この月の前年比だけ、1つ前の年の 1〜' + cut + '日 と比べています（右の表の小さい字。前の年に日別データが無いときは、比べていません）。' : '') + '</div>';
+    + '<div class="fy-ft">・広告実績＝アイテムマッチ＋PR実績額（左の2列の合計）。売上ROAS＝総売上 ÷ 広告実績。粗利＝商品ごとの粗利（粗利-基本データと同じ計算）の合計。純利益＝粗利 − 広告実績。<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。' + (cut ? '<br>・' + (+latest.slice(5, 7)) + '月は 1〜' + cut + '日 までのデータです。この月の前年比だけ、1つ前の年の 1〜' + cut + '日 と比べています（右の表の小さい字。前の年に日別データが無いときは、比べていません）。' : '') + (G ? '<br>・後ろに「?」が付いた数字は、PR実績額に予測値を使っています。PRオプションのレポートが入っていない月（' + G.first.replace('-', '/') + ' より前）は、' + G.from.replace('-', '/') + '〜' + G.to.replace('-', '/') + ' の平均（PR実績額 ÷ 総売上 ＝ ' + (G.rate * 100).toFixed(1) + '%）を、その月の総売上に掛けた仮の数字です。' : '') + '</div>';
 }
 function renderGraphData() {
   const wrap = document.getElementById('zdTableWrap'); if (!wrap) return;
@@ -20151,7 +20199,10 @@ function renderGraphData() {
   { const _cs = document.getElementById('zdColorScope'); if (_cs) _cs.textContent = _dayMode ? '（表示中の期間）' : (_cutOn ? '（1〜' + _cutN + '日どうし）' : '（直近1年）') + (_cohort ? '・各月の全体の行だけ' : ''); }
   const _splitOn = _zdSplit;                       // 【v1.0555】料率別の列（合計/7%/7%超）を出すか
   const _zdColCount = 1 + _zdCols.length;          // 月 + 指標列（【v1.0562】送り込み売上は撤去）
-  const asc = _dayMode ? _zenDailyRowsFor(_rangeDays || []) : (_cutOn ? _zenMonthlyRowsCut(_cutN) : _zenMonthlyRows());   /* 【v1.0948】月途中 */
+  let asc = _dayMode ? _zenDailyRowsFor(_rangeDays || []) : (_cutOn ? _zenMonthlyRowsCut(_cutN) : _zenMonthlyRows());   /* 【v1.0948】月途中 */
+  /* 【v1.1132】昔の月（PRオプションのレポートが無い月）の PR実績額(7%超)・PR広告売上ROAS に予測値を入れる（後ろに ?。§520）。月別の表だけ（日別・新商品は入れない） */
+  let _prG = null; if (!_dayMode && !_cohort) { try { _prG = _zdPrGuessInfo(_zenMonthlyRows()); asc = _zdPrGuessApply(asc, _prG); } catch (e) { _prG = null; } }
+  { const _gn = document.getElementById('zdGuessNote'); if (_gn) { const _any = !!(_prG && asc.some(r => r && r._prGuess)); _gn.style.display = _any ? '' : 'none'; if (_any) { _gn.title = _zdPrGuessText(_prG); _gn.innerHTML = '<b>?</b>＝PR実績額が予測値（総売上 × ' + (_prG.overRate != null ? (_prG.overRate * 100).toFixed(1) : (_prG.rate * 100).toFixed(1)) + '%）'; } } }
   if (!asc.length) { wrap.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text3)">データがありません</div>'; return; }
   // 【v1.0530】色分けの母集団。
   //   月別: 当月＝未満了なので最後の1件（＝最新月）を外す（従来どおり）。
@@ -20328,6 +20379,10 @@ function renderGraphData() {
         + escapeHtml('PRオプションレポートがこの月の ' + _r._prHaveDays + '/' + _r._prNeedDays + ' 日ぶんしか入っていません。'
           + 'この額はその日数ぶんの合計で、月全体の額ではありません（同じ理由でPR売上ROASは「—」にしています）')
         + '">⚠</span> ' + inner;
+    }
+    // 【v1.1132】PR実績額の予測値を使っているマス（昔の月）は、グレーの斜体にして後ろに ?（§520）
+    if (_r && _r._prGuess && v != null && (c.key === 'prOver' || c.key === 'prCost' || c.key === 'prBase' || c.key === 'prSalesRoas' || c.key === 'prOnlyRoas')) {
+      inner = '<span class="zd-guess" title="' + escapeHtml(_zdPrGuessText(_prG)) + '">' + inner + '<b>?</b></span>';
     }
     // 【v1.0566】比率表記：内訳列（-7%超 / -7%）の金額の下に、合計に対する構成比を1行足す。
     //   分母は同じ指標の「合計」列の値（opt.total）。-7%超 ＋ -7% ＝ 100% になる。
