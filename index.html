@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1134 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1135 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5844,6 +5844,11 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .zd-guess > b{color:#d97706!important;font-style:normal;font-weight:800!important;margin-left:1px}
 .zd-guess-note{font-size:11px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:3px 8px;white-space:nowrap;cursor:help}
 .zd-guess-note b{color:#d97706;margin-right:2px}
+/* 【v1.1135】比べる枠（§523）：乗せたマス＝オレンジの枠、もう片方の年度の同じマス＝同じ枠。行の色より強くする */
+.fy-tbl td.fy-hl{box-shadow:inset 0 0 0 2.5px #f97316;background:#fff7ed!important;position:relative;z-index:1}
+.fy-tbl td.fy-hl.fy-hl2{box-shadow:inset 0 0 0 2.5px #f97316;background:#ffedd5!important}
+.fy-tbl td.fy-hl.fy-gs{color:#475569!important}
+.fy-tbl thead th.fy-hlh{box-shadow:inset 0 -3px 0 #f97316;color:#c2410c!important}
 .fy-ft{padding:10px 14px;font-size:11px;color:#64748b;line-height:1.7}
 /* ── Ycheck 用 ── 年度別のときは、月別の表のための切り替え（月途中・トップ15・比率表記・配色の説明など）を隠す。右はしの道具（説明・CSV・上部を隠す）は残す */
 #view-graphdata.zd-fy #zdModePair ~ *:not(#zdRightTools):not(.yc-hdr12-btn):not(.yc-reflect-btn):not(.yc-reflect-wrap) { display:none !important; }
@@ -5899,7 +5904,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1134</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1135</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -19986,6 +19991,7 @@ function _zdCohortFirstCellHtml(r, pad, fs, vbd) {
 //   列：総売上｜広告売上｜アイテムマッチ｜PR実績額｜広告実績｜売上ROAS｜粗利｜純利益（【v1.1131】広告実績を、アイテムマッチと PR実績額 に分けて出す。広告実績＝2つの合計も残す。§519）
 //     ・総売上・広告売上＝全-月別データの行（_zenMonthlyRows）の totSales・adSales
 //     ・広告実績＝アイテムマッチの広告実績額（spend）＋ PR実績額（prCost）。粗利の画面の「広告実績」と同じ考え方
+//     ・【v1.1135】マスにマウスを乗せると、もう片方の年度の同じマスにも四角い枠（§523）
 //     ・【v1.1134】列を 総売上｜広告売上｜PR実績額(7%超)｜広告実績額｜PR広告売上ROAS｜広告売上ROAS｜粗利｜純利益 にした（全-月別データの通常の表と同じ名前・同じ数字。画面の数字だけで ROAS を検算できる。§522）
 //     ・【v1.1133】PR広告ROAS＝PR広告売上ROAS（全-月別データの通常の表と同じ数字。総売上 ÷（アイテムマッチ＋PR実績額の7%超ぶん））。前は 売上ROAS＝総売上÷広告実績（§521）
 //     ・粗利＝その月の商品ごとの粗利（_pfVals。粗利-基本データと同じ）の合計。原価・送料が入っていない商品のぶんは入らない
@@ -20110,6 +20116,18 @@ function _zdRenderFy(wrap) {
   wrap.innerHTML = '<div class="fy-bar"><b>年度別</b><span>年度は ' + ZD_FY_START_MONTH + '月〜翌年' + (ZD_FY_START_MONTH - 1) + '月</span><label>見る年度 <select id="zdFySel" onchange="_zdSetFy(this.value)">' + fys.map(function (f) { return '<option value="' + f + '"' + (f === FY ? ' selected' : '') + '>' + f + '年度</option>'; }).join('') + '</select></label><span class="fy-lg"><span class="fy-c up">+12.3%</span>＝1つ前の年度の同じ月より多い　<span class="fy-c dn">−12.3%</span>＝少ない</span>' + (G && L.some(function (x) { return (x.A && x.A.pe) || (x.B && x.B.pe); }) ? '<span class="fy-lg" title="' + GT + '"><b class="fy-q" style="margin:0">?</b>＝PR実績額(7%超)が予測値（総売上 × ' + ((G.overRate != null ? G.overRate : G.rate) * 100).toFixed(1) + '%）</span>' : '') + (note ? '<span class="fy-note">' + note + '</span>' : '') + '</div>'
     + '<table class="fy-tbl"><thead><tr><th colspan="' + (KEYS.length + 1) + '" class="fy-h fy-ha">' + FY + '年度<span>' + per(FY) + '</span></th><th colspan="' + (KEYS.length + 1) + '" class="fy-h fy-hp fy-div">' + PY + '年度<span>' + per(PY) + '（1つ前の年度）</span></th></tr><tr>' + head(' fy-ha2') + head(' fy-hp2').replace('fy-m fy-hp2', 'fy-m fy-hp2 fy-div') + '</tr></thead><tbody class="fy-sum">' + foot + '</tbody><tbody>' + body + '</tbody></table>'
     + '<div class="fy-ft">・列の名前と数字は、全-月別データ（通常）の表と同じです。広告実績額＝アイテムマッチの広告実績額。PR実績額(7%超)＝PR実績額のうち最低料率7%を超えるぶん。<br>・PR広告売上ROAS＝総売上 ÷（広告実績額＋PR実績額(7%超)）。広告売上ROAS＝総売上 ÷ 広告実績額。粗利＝商品ごとの粗利（粗利-基本データと同じ計算）の合計。純利益＝粗利 − 広告実績額 − PR実績額の全額（7%ぶんも入れる）。<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。' + (cut ? '<br>・' + (+latest.slice(5, 7)) + '月は 1〜' + cut + '日 までのデータです。この月の前年比だけ、1つ前の年の 1〜' + cut + '日 と比べています（右の表の小さい字。前の年に日別データが無いときは、比べていません）。' : '') + (G ? '<br>・後ろに「?」が付いた数字は、PR実績額に予測値を使っています。PRオプションのレポートが入っていない月（' + G.first.replace('-', '/') + ' より前）は、' + G.from.replace('-', '/') + '〜' + G.to.replace('-', '/') + ' の平均（PR実績額 ÷ 総売上 ＝ ' + (G.rate * 100).toFixed(1) + '%）を、その月の総売上に掛けた仮の数字です。' : '') + '</div>';
+  /* 【v1.1135】比べやすくする枠（§523）：マスにマウスを乗せると、そのマスと、もう片方の年度の同じ月・同じ項目のマスに四角い枠を出す。見出しの2つにも色 */
+  try {
+    var tb = wrap.querySelector('table.fy-tbl'), NC = KEYS.length + 1;
+    var clr = function () { var l = tb.querySelectorAll('.fy-hl,.fy-hl2,.fy-hlh'); for (var n = 0; n < l.length; n++) l[n].classList.remove('fy-hl', 'fy-hl2', 'fy-hlh'); };
+    tb.addEventListener('mouseover', function (ev) {
+      var td = ev.target && ev.target.closest ? ev.target.closest('td') : null; if (!td || !tb.contains(td)) return; var tr = td.parentNode, ci = td.cellIndex;
+      if (td.classList.contains('fy-hl')) return; clr(); var pi = ci < NC ? ci + NC : ci - NC, pt = tr.cells[pi]; if (!pt) return;
+      td.classList.add('fy-hl'); pt.classList.add('fy-hl', 'fy-hl2');
+      var hr = tb.tHead.rows[1]; if (hr && hr.cells[ci]) hr.cells[ci].classList.add('fy-hlh'); if (hr && hr.cells[pi]) hr.cells[pi].classList.add('fy-hlh');
+    });
+    tb.addEventListener('mouseleave', clr);
+  } catch (e) {}
 }
 function renderGraphData() {
   const wrap = document.getElementById('zdTableWrap'); if (!wrap) return;
