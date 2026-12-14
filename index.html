@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1132 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1133 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5899,7 +5899,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1132</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1133</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -19986,7 +19986,7 @@ function _zdCohortFirstCellHtml(r, pad, fs, vbd) {
 //   列：総売上｜広告売上｜アイテムマッチ｜PR実績額｜広告実績｜売上ROAS｜粗利｜純利益（【v1.1131】広告実績を、アイテムマッチと PR実績額 に分けて出す。広告実績＝2つの合計も残す。§519）
 //     ・総売上・広告売上＝全-月別データの行（_zenMonthlyRows）の totSales・adSales
 //     ・広告実績＝アイテムマッチの広告実績額（spend）＋ PR実績額（prCost）。粗利の画面の「広告実績」と同じ考え方
-//     ・売上ROAS＝総売上 ÷ 広告実績
+//     ・【v1.1133】PR広告ROAS＝PR広告売上ROAS（全-月別データの通常の表と同じ数字。総売上 ÷（アイテムマッチ＋PR実績額の7%超ぶん））。前は 売上ROAS＝総売上÷広告実績（§521）
 //     ・粗利＝その月の商品ごとの粗利（_pfVals。粗利-基本データと同じ）の合計。原価・送料が入っていない商品のぶんは入らない
 //     ・純利益＝粗利 − 広告実績
 // ============================================================================
@@ -20052,12 +20052,12 @@ function _zdRenderFy(wrap) {
   var M = function (ym, c) {
     var r = c ? rowCut[ym] : rowBy[ym]; if (!r) return null; var tot = +r.totSales || 0, ad = (+r.spend || 0) + (+r.prCost || 0); if (!(tot > 0) && !(ad > 0)) return null;
     var P = c ? null : pfOf(ym);
-    return { tot: tot, as: +r.adSales || 0, im: +r.spend || 0, pr: +r.prCost || 0, ad: ad, pe: !!r._prGuess, gp: P ? P.gp : null, net: P ? P.gp - ad : null, cover: P ? P.cover : null };
+    return { tot: tot, as: +r.adSales || 0, im: +r.spend || 0, pr: +r.prCost || 0, ad: ad, rs: (r.prSalesRoas != null ? +r.prSalesRoas : null), rt: (r.prSalesRoas != null ? tot : 0), rd: (r.prSalesRoas != null ? (+r.spend || 0) + (+r.prOver || 0) : 0), pe: !!r._prGuess, gp: P ? P.gp : null, net: P ? P.gp - ad : null, cover: P ? P.cover : null };
   };
-  var KEYS = [['tot', '総売上'], ['as', '広告売上'], ['im', 'アイテムマッチ'], ['pr', 'PR実績額'], ['ad', '広告実績'], ['roas', '売上ROAS'], ['gp', '粗利'], ['net', '純利益']];
+  var KEYS = [['tot', '総売上'], ['as', '広告売上'], ['im', 'アイテムマッチ'], ['pr', 'PR実績額'], ['ad', '広告実績'], ['roas', 'PR広告ROAS'], ['gp', '粗利'], ['net', '純利益']];
   /* 【v1.1132】予測値が入っている数字（PR実績額・広告実績・売上ROAS・純利益）の後ろに ? */
   var GK = { pr: 1, ad: 1, roas: 1, net: 1 }, GT = escapeHtml(_zdPrGuessText(G)).replace(/\n/g, '&#10;'), q = function (o, k, v) { return (o && o.pe && GK[k] && v != null) ? '<span class="fy-q" title="' + GT + '">?</span>' : ''; }, gcl = function (o, k, v) { return (o && o.pe && GK[k] && v != null) ? ' fy-gs' : ''; };
-  var roas = function (o) { return (o && o.ad > 0 && o.tot > 0) ? o.tot / o.ad * 100 : null; };
+  var roas = function (o) { return (o && o.rs != null) ? o.rs : null; };   /* 【v1.1133】PR広告売上ROAS（月の行＝全-月別データの行の prSalesRoas。合計・平均＝総売上の合計 ÷（アイテムマッチ＋PR実績額(7%超)）の合計。出せない月は入れない） */
   var val = function (o, k) { if (!o) return null; return k === 'roas' ? roas(o) : o[k]; };
   var fmtV = function (v, k) { if (v == null) return '<span style="color:#cbd5e1">—</span>'; if (k === 'roas') return Math.round(v).toLocaleString() + '%'; return (v < 0 ? '−' : '') + '¥' + Math.abs(Math.round(v)).toLocaleString(); };
   /* 前年比の小さい字。広告実績だけは、増えても減っても色を付けない */
@@ -20069,13 +20069,13 @@ function _zdRenderFy(wrap) {
   };
   var mF = _zdFyMonths(FY), mP = _zdFyMonths(PY), L = [], doneIdx = [];
   for (var i = 0; i < 12; i++) { var a = mF[i], b = mP[i], part = !!(cut && a === latest), fut = (a > latest), A = fut ? null : M(a, 0), B = M(b, 0), Bc = part ? M(b, cut) : null; L.push({ i: i, a: a, b: b, part: part, fut: fut, A: A, B: B, Bc: Bc }); if (A && !part) doneIdx.push(i); }
-  var sum = function (list) { var o = { tot: 0, as: 0, im: 0, pr: 0, ad: 0, gp: null, net: null, n: 0, ng: 0, pe: false }; list.forEach(function (x) { if (!x) return; o.n++; if (x.pe) o.pe = true; o.tot += x.tot; o.as += x.as; o.im += x.im; o.pr += x.pr; o.ad += x.ad; if (x.gp != null) { o.gp = (o.gp || 0) + x.gp; o.net = (o.net || 0) + x.net; o.ng++; } }); return o.n ? o : null; };
-  var avg = function (o) { if (!o || !o.n) return null; return { pe: o.pe, tot: o.tot / o.n, as: o.as / o.n, im: o.im / o.n, pr: o.pr / o.n, ad: o.ad / o.n, gp: (o.gp != null && o.ng) ? o.gp / o.ng : null, net: (o.net != null && o.ng) ? o.net / o.ng : null }; };
+  var sum = function (list) { var o = { tot: 0, as: 0, im: 0, pr: 0, ad: 0, gp: null, net: null, n: 0, ng: 0, pe: false, rt: 0, rd: 0, rs: null }; list.forEach(function (x) { if (!x) return; o.n++; o.rt += x.rt || 0; o.rd += x.rd || 0; if (x.pe) o.pe = true; o.tot += x.tot; o.as += x.as; o.im += x.im; o.pr += x.pr; o.ad += x.ad; if (x.gp != null) { o.gp = (o.gp || 0) + x.gp; o.net = (o.net || 0) + x.net; o.ng++; } }); if (o.rd > 0 && o.rt > 0) o.rs = o.rt / o.rd * 100; return o.n ? o : null; };
+  var avg = function (o) { if (!o || !o.n) return null; return { pe: o.pe, rs: o.rs, tot: o.tot / o.n, as: o.as / o.n, im: o.im / o.n, pr: o.pr / o.n, ad: o.ad / o.n, gp: (o.gp != null && o.ng) ? o.gp / o.ng : null, net: (o.net != null && o.ng) ? o.net / o.ng : null }; };
   /* 比べる月＝選んだ年度で終わっていて、1つ前の年度にもデータがある月（無ければ、終わった月ぜんぶ） */
   var compIdx = doneIdx.filter(function (i) { return !!L[i].B; }), useIdx = compIdx.length ? compIdx : doneIdx;
   var dA = sum(useIdx.map(function (i) { return L[i].A; })), dB = sum(useIdx.map(function (i) { return L[i].B; })), fA = sum(L.map(function (x) { return x.A; })), fB = sum(L.map(function (x) { return x.B; }));
   var mlab = function (ym) { return (+ym.slice(5, 7)) + '月'; }, ylab = function (ym) { return ym.slice(0, 4); };
-  var tipOf = function (o, k) { if (!o) return ''; if ((k === 'gp' || k === 'net') && o.cover != null) return ' title="粗利が出せる商品（原価・送料が入っている商品）のぶんだけです。その商品の売上は、総売上の ' + o.cover.toFixed(0) + '%' + (k === 'net' ? '&#10;純利益 ＝ 粗利 − 広告実績' : '') + '"'; if (k === 'ad') return ' title="アイテムマッチ ＋ PR実績額"'; if (k === 'im') return ' title="アイテムマッチの広告実績額"'; if (k === 'pr') return ' title="PRオプションの実績額"'; return ''; };
+  var tipOf = function (o, k) { if (!o) return ''; if ((k === 'gp' || k === 'net') && o.cover != null) return ' title="粗利が出せる商品（原価・送料が入っている商品）のぶんだけです。その商品の売上は、総売上の ' + o.cover.toFixed(0) + '%' + (k === 'net' ? '&#10;純利益 ＝ 粗利 − 広告実績' : '') + '"'; if (k === 'ad') return ' title="アイテムマッチ ＋ PR実績額"'; if (k === 'roas') return ' title="PR広告売上ROAS ＝ 総売上 ÷（アイテムマッチ ＋ PR実績額の7%超ぶん）× 100&#10;全-月別データ（通常）の「PR広告売上ROAS」と同じ数字です。&#10;※PR実績額のうち最低料率の7%ぶんは、どうやってもかかるので分母に入れていません"'; if (k === 'im') return ' title="アイテムマッチの広告実績額"'; if (k === 'pr') return ' title="PRオプションの実績額"'; return ''; };
   var cellsA = function (A, B, cls) { return KEYS.map(function (K) { var k = K[0], v = val(A, k); return '<td class="fy-n' + (cls || '') + (k === 'tot' ? ' fy-tot' : '') + (k === 'ad' ? ' fy-adt' : '') + ((k === 'im' || k === 'pr') ? ' fy-ads' : '') + ((k === 'gp' || k === 'net') && v != null && v < 0 ? ' fy-neg' : '') + gcl(A, k, v) + '"' + tipOf(A, k) + '>' + fmtV(v, k) + q(A, k, v) + cmp(v, val(B, k), k) + '</td>'; }).join(''); };
   var cellsB = function (B, sub, cls) { return KEYS.map(function (K) { var k = K[0], v = val(B, k); return '<td class="fy-n fy-p' + (cls || '') + (k === 'tot' ? ' fy-tot' : '') + (k === 'ad' ? ' fy-adt' : '') + ((k === 'im' || k === 'pr') ? ' fy-ads' : '') + ((k === 'gp' || k === 'net') && v != null && v < 0 ? ' fy-neg' : '') + gcl(B, k, v) + '"' + tipOf(B, k) + '>' + fmtV(v, k) + q(B, k, v) + (sub ? '<span class="fy-c nu">' + (val(sub, k) != null ? fmtV(val(sub, k), k) + (sub.pe && GK[k] ? '?' : '') : '') + '</span>' : '') + '</td>'; }).join(''); };
   var body = '';
@@ -20089,7 +20089,7 @@ function _zdRenderFy(wrap) {
   if (useIdx.length && useIdx.length < 12) foot += '<tr class="fy-f fy-f1" data-ym="same"><td class="fy-m"><b>合計</b><span>' + dl + '</span><i>同じ月どうし</i></td>' + cellsA(dA, dB) + '<td class="fy-m fy-p fy-div"><b>合計</b><span>' + dl + '</span></td>' + cellsB(dB) + '</tr>';
   foot += '<tr class="fy-f" data-ym="fy"><td class="fy-m"><b>合計</b><span>年度</span>' + ((fA && fA.n < 12) ? '<i>' + fA.n + 'か月ぶん</i>' : '') + '</td>' + cellsA(fA, (fA && fA.n === 12 && fB && fB.n === 12) ? fB : null) + '<td class="fy-m fy-p fy-div"><b>合計</b><span>年度</span>' + ((fB && fB.n < 12) ? '<i>' + fB.n + 'か月ぶん</i>' : '') + '</td>' + cellsB(fB) + '</tr>';
   foot += '<tr class="fy-f fy-f3" data-ym="avg"><td class="fy-m"><b>平均</b><span>1か月あたり</span>' + (useIdx.length ? '<i>' + dl + '</i>' : '') + '</td>' + cellsA(avg(dA), avg(dB)) + '<td class="fy-m fy-p fy-div"><b>平均</b><span>1か月あたり</span></td>' + cellsB(avg(dB)) + '</tr>';
-  var head = function (cls) { return '<th class="fy-m' + cls + '">月</th>' + KEYS.map(function (K) { return '<th class="fy-n' + cls + ((K[0] === 'im' || K[0] === 'pr') ? ' fy-ads' : '') + '">' + K[1] + '</th>'; }).join(''); };
+  var head = function (cls) { return '<th class="fy-m' + cls + '">月</th>' + KEYS.map(function (K) { return '<th class="fy-n' + cls + ((K[0] === 'im' || K[0] === 'pr') ? ' fy-ads' : '') + '"' + (K[0] === 'roas' ? ' title="PR広告売上ROAS ＝ 総売上 ÷（アイテムマッチ ＋ PR実績額の7%超ぶん）"' : '') + '>' + K[1] + '</th>'; }).join(''); };
   var per = function (fy) { var m = _zdFyMonths(fy); return m[0].slice(0, 4) + '年' + (+m[0].slice(5, 7)) + '月〜' + m[11].slice(0, 4) + '年' + (+m[11].slice(5, 7)) + '月'; };
   var noCost = (!_zk.data), note = noCost ? (_zk.needKey ? '在庫金額計算くんのキーが入っていないので、粗利・純利益は出せません（個別-価格入力の 🔑 から入れられます）' : (_zk.loading ? '原価を読んでいます…（読めたら粗利・純利益が出ます）' : '原価が読めていないので、粗利・純利益は出せません（個別-価格入力を開いて確かめてください）')) : '';
   /* 粗利が出せた商品の売上の割合（選んだ年度の、粗利が出ている月） */
@@ -20098,7 +20098,7 @@ function _zdRenderFy(wrap) {
   if (!note && cvMin != null && cvMin < 99.5) note = '粗利・純利益は、原価と送料が入っている商品のぶんだけです（少ない月で、総売上の ' + cvMin.toFixed(0) + '%）。乗せると月ごとの割合が出ます';
   wrap.innerHTML = '<div class="fy-bar"><b>年度別</b><span>年度は ' + ZD_FY_START_MONTH + '月〜翌年' + (ZD_FY_START_MONTH - 1) + '月</span><label>見る年度 <select id="zdFySel" onchange="_zdSetFy(this.value)">' + fys.map(function (f) { return '<option value="' + f + '"' + (f === FY ? ' selected' : '') + '>' + f + '年度</option>'; }).join('') + '</select></label><span class="fy-lg"><span class="fy-c up">+12.3%</span>＝1つ前の年度の同じ月より多い　<span class="fy-c dn">−12.3%</span>＝少ない</span>' + (G && L.some(function (x) { return (x.A && x.A.pe) || (x.B && x.B.pe); }) ? '<span class="fy-lg" title="' + GT + '"><b class="fy-q" style="margin:0">?</b>＝PR実績額が予測値（総売上 × ' + (G.rate * 100).toFixed(1) + '%）</span>' : '') + (note ? '<span class="fy-note">' + note + '</span>' : '') + '</div>'
     + '<table class="fy-tbl"><thead><tr><th colspan="' + (KEYS.length + 1) + '" class="fy-h fy-ha">' + FY + '年度<span>' + per(FY) + '</span></th><th colspan="' + (KEYS.length + 1) + '" class="fy-h fy-hp fy-div">' + PY + '年度<span>' + per(PY) + '（1つ前の年度）</span></th></tr><tr>' + head(' fy-ha2') + head(' fy-hp2').replace('fy-m fy-hp2', 'fy-m fy-hp2 fy-div') + '</tr></thead><tbody class="fy-sum">' + foot + '</tbody><tbody>' + body + '</tbody></table>'
-    + '<div class="fy-ft">・広告実績＝アイテムマッチ＋PR実績額（左の2列の合計）。売上ROAS＝総売上 ÷ 広告実績。粗利＝商品ごとの粗利（粗利-基本データと同じ計算）の合計。純利益＝粗利 − 広告実績。<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。' + (cut ? '<br>・' + (+latest.slice(5, 7)) + '月は 1〜' + cut + '日 までのデータです。この月の前年比だけ、1つ前の年の 1〜' + cut + '日 と比べています（右の表の小さい字。前の年に日別データが無いときは、比べていません）。' : '') + (G ? '<br>・後ろに「?」が付いた数字は、PR実績額に予測値を使っています。PRオプションのレポートが入っていない月（' + G.first.replace('-', '/') + ' より前）は、' + G.from.replace('-', '/') + '〜' + G.to.replace('-', '/') + ' の平均（PR実績額 ÷ 総売上 ＝ ' + (G.rate * 100).toFixed(1) + '%）を、その月の総売上に掛けた仮の数字です。' : '') + '</div>';
+    + '<div class="fy-ft">・広告実績＝アイテムマッチ＋PR実績額（左の2列の合計）。PR広告ROAS＝PR広告売上ROAS（総売上 ÷（アイテムマッチ＋PR実績額の7%超ぶん）。全-月別データの通常の表と同じ数字。PR のレポートの日数が足りない月は「—」）。粗利＝商品ごとの粗利（粗利-基本データと同じ計算）の合計。純利益＝粗利 − 広告実績。<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。' + (cut ? '<br>・' + (+latest.slice(5, 7)) + '月は 1〜' + cut + '日 までのデータです。この月の前年比だけ、1つ前の年の 1〜' + cut + '日 と比べています（右の表の小さい字。前の年に日別データが無いときは、比べていません）。' : '') + (G ? '<br>・後ろに「?」が付いた数字は、PR実績額に予測値を使っています。PRオプションのレポートが入っていない月（' + G.first.replace('-', '/') + ' より前）は、' + G.from.replace('-', '/') + '〜' + G.to.replace('-', '/') + ' の平均（PR実績額 ÷ 総売上 ＝ ' + (G.rate * 100).toFixed(1) + '%）を、その月の総売上に掛けた仮の数字です。' : '') + '</div>';
 }
 function renderGraphData() {
   const wrap = document.getElementById('zdTableWrap'); if (!wrap) return;
