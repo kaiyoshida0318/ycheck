@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1138 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1139 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5907,7 +5907,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1138</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1139</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -6881,6 +6881,8 @@ img.yf-link:hover{outline:2px solid #0f766e}
           <!-- 【v1.0508】各月の直後にSEO売上トップ15のサムネ帯を差し込むスイッチ（月別だけ） -->
           <span id="zdSeoWrap" style="display:inline-flex;align-items:center;gap:4px">
             <!-- 【v1.1073】1行に収めるため、ボタンの文字は「◯◯15」に縮めた（正式名はマウスを乗せると出る・帯の見出しは今までどおり。§459） -->
+            <!-- 【v1.1139】総売上のトップ15（SEO売上15 の左。本人指定・§527） -->
+            <button type="button" id="zdTopTotRevOn" onclick="_zdToggleTop('totRev')">売上15</button>
             <button type="button" id="zdSeoOn" onclick="_zdSetSeoShow(!_zdSeoShow)">SEO売上15</button>
             <!-- 【v1.1048】SEO売上トップ15の右に、広告の3つのトップ15（本人指定・§434）。どれも各月の直後に帯を差し込む（同時に出してよい） -->
             <button type="button" id="zdTopAdRevOn" onclick="_zdToggleTop('adRev')">広告売上15</button>
@@ -19239,6 +19241,8 @@ window._zdSetSeoShow=_zdSetSeoShow;
 const ZD_ROAS_MIN_COST = 1000;   // 【v1.1074】いまは使っていない（v1.1073 の ROAS上位15／下位15 を影響度 ＋15／−15 に置き換えた・§460）
 // 【v1.1073】label＝ボタンの文字（短く）／full＝正式名（ボタンにマウスを乗せると出る）／title＝帯の見出し（§459）
 const ZD_TOP_DEFS = {
+  // 【v1.1139】総売上トップ15（本人指定・§527）。親子は代表コードに合算。ボタンは SEO売上15 の左、帯も SEO売上の帯の上。数字は _zdPrFamByMonth の rev（総売上）
+  totRev: { btn: 'zdTopTotRevOn', color: '#334155', label: '売上15', full: '総売上トップ15', title: '総売上トップ15商品', empty: '売上のある商品' },
   adRev:  { btn: 'zdTopAdRevOn',  color: '#0F766E', label: '広告売上15',   full: '広告売上トップ15',   title: '広告売上トップ15商品',   empty: '広告売上のある商品' },
   adCost: { btn: 'zdTopAdCostOn', color: '#B45309', label: '広告実績額15', full: '広告実績額トップ15', title: '広告実績額トップ15商品', empty: '広告実績額のある商品' },
   // 【v1.1074】ROAS影響度 ＋15／−15（本人指定・§460）。§457 の影響度のうち、プラスだけ／マイナスだけを大きい順に15。
@@ -19249,8 +19253,8 @@ const ZD_TOP_DEFS = {
   // 【v1.1071】広告ROASトップ15 → 広告ROAS影響度トップ15（本人指定・§457）。上げた商品も下げた商品も、影響の大きさ（絶対値）の順。
   roas:   { btn: 'zdTopRoasOn',   color: '#4338CA', label: '±15', full: 'PR広告売上ROAS影響度 ±15（上げ下げ両方・影響の大きい順）', title: 'PR広告売上ROAS影響度トップ15商品', empty: '広告・PRの費用', impact: true },   /* 【v1.1073】色 紫→藍（ROAS上位15と分ける） */
 };
-const ZD_TOP_ORDER = ['adRev', 'adCost', 'roasUp', 'roasDown', 'roas'];   // 【v1.1073/v1.1074】ボタンの並び＝帯の並び
-const _zdTopShow = { adRev: false, adCost: false, roasUp: false, roasDown: false, roas: false };
+const ZD_TOP_ORDER = ['totRev', 'adRev', 'adCost', 'roasUp', 'roasDown', 'roas'];   // 【v1.1073/v1.1074】ボタンの並び＝帯の並び
+const _zdTopShow = { totRev: false, adRev: false, adCost: false, roasUp: false, roasDown: false, roas: false };
 function _zdSetTopShowUI() {
   ZD_TOP_ORDER.forEach(function (k) { const d = ZD_TOP_DEFS[k]; const b = document.getElementById(d.btn); _tgPaint(b, null, !!_zdTopShow[k], d.color, d.label, true);
     if (b) b.title = (d.full || d.label) + '：' + (_zdTopShow[k] ? '表示中（押すと消す）' : '表示しない（押すと出す）'); });   // 【v1.1073】マウスを乗せると正式名
@@ -19393,7 +19397,7 @@ function _zdTopByMonth(k, fam) {
   Object.keys(fam).forEach(function (ym) {
     Object.keys(fam[ym]).forEach(function (rep) {
       const o = fam[ym][rep]; let v = 0;
-      if (k === 'adRev') v = o.rev;
+      if (k === 'adRev' || k === 'totRev') v = o.rev;   /* 【v1.1139】totRev のときの fam は _zdPrFamByMonth（rev＝総売上）。adRev のときは _zdAdFamByMonth（rev＝広告売上） */
       else if (k === 'adCost') v = o.cost;
       if (v > 0) (map[ym] || (map[ym] = {}))[rep] = v;
     });
@@ -20223,10 +20227,10 @@ function renderGraphData() {
   const _seoParentSet = _seoOn ? _zdSeoParentSet() : null;   // 【v1.0520】親子商品マーカー用
   // 【v1.1048】広告のトップ15（月別のときだけ・SEO と同じ条件）
   const _topKeys = (!_dayMode && !_cohort) ? ZD_TOP_ORDER.filter(function (k) { return _zdTopShow[k]; }) : [];
-  const _topFam = _topKeys.length ? _zdAdFamByMonth(_cutOn ? _cutN : 0) : null;
+  const _topFam = _topKeys.some(function (k) { return k === 'adRev' || k === 'adCost'; }) ? _zdAdFamByMonth(_cutOn ? _cutN : 0) : null;
   // 【v1.1076】ROAS影響度（＋15／−15／±15）は PR広告売上ROAS で計算する（総売上・広告＋PR(7%超)）。広告売上15・広告実績額15 は今までどおり広告だけ（§462）
   let _prFam = null;
-  const _topMaps = {}; _topKeys.forEach(function (k) { _topMaps[k] = _zdTopByMonth(k, (ZD_TOP_ONE_OF.indexOf(k) >= 0) ? (_prFam || (_prFam = _zdPrFamByMonth(_cutOn ? _cutN : 0))) : _topFam); });
+  const _topMaps = {}; _topKeys.forEach(function (k) { _topMaps[k] = _zdTopByMonth(k, (ZD_TOP_ONE_OF.indexOf(k) >= 0 || k === 'totRev') ? (_prFam || (_prFam = _zdPrFamByMonth(_cutOn ? _cutN : 0))) : _topFam); });
   const _topParentSet = _topKeys.length ? (_seoParentSet || _zdSeoParentSet()) : null;
   const _zdCols = zdCols();                     // 【v1.0547】検算列の表示/非表示を反映した列リスト
   _zdSetVerifyUI();
@@ -20488,9 +20492,10 @@ function renderGraphData() {
     // 【v1.0993】前年同月比差異の行（組の最後の行の直後。SEO売上トップ15より前＝ADcheck と同じ）
     if (_ydMap && _ydMap.has(r.month)) _rowHtml += _zdYoyDiffRowHtml(_ydMap.get(r.month));
     // 【v1.0508】SEO売上表示ONなら、その月の直後にSEO売上トップ15パネルを差し込む
+    if (_topMaps.totRev) _rowHtml += _zdSeoPanelHtml(_topMaps.totRev, r.month, _zdColCount, _topParentSet, Object.assign({ key: 'totRev' }, ZD_TOP_DEFS.totRev));   /* 【v1.1139】総売上の帯は SEO売上の帯の上（ボタンの並びと同じ） */
     if (_seoOn && _seoByM) _rowHtml += _zdSeoPanelHtml(_seoByM, r.month, _zdColCount, _seoParentSet);
     // 【v1.1048】広告売上／広告実績額／広告ROAS トップ15（SEOの下に、ボタンの並び順で）
-    _topKeys.forEach(function (k) { _rowHtml += _zdSeoPanelHtml(_topMaps[k], r.month, _zdColCount, _topParentSet, Object.assign({ key: k }, ZD_TOP_DEFS[k])); });
+    _topKeys.forEach(function (k) { if (k === 'totRev') return; _rowHtml += _zdSeoPanelHtml(_topMaps[k], r.month, _zdColCount, _topParentSet, Object.assign({ key: k }, ZD_TOP_DEFS[k])); });
     return _rowHtml;
   }).join('');
   // 【v1.0993】前年同月比差異で差異の行が1つも出ないとき（月途中＝日別データがある月だけ、など）の説明
