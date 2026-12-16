@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1141 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1142 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5891,6 +5891,10 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .am-cutbanner b{font-weight:800}
 .am-cb-tag{background:#fff;color:#0f766e;font-size:13px;font-weight:800;border-radius:5px;padding:2px 9px}
 .am-cutbanner button{margin-left:auto;font-size:13px;font-weight:700;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.85);border-radius:6px;padding:4px 12px;cursor:pointer}
+.am-cb-sub{font-size:12px;opacity:.9}
+/* 【v1.1142】按分の月（日別データが無い月を、月全体÷日数で出した行）（§530） */
+.am-tbl td.am-m i.am-prot{display:inline-block;margin-left:8px;font-style:normal;font-size:10px;font-weight:700;color:#7c3aed;background:#f3e8ff;border-radius:4px;padding:1px 6px;cursor:help}
+.am-tbl tr.am-pro td.am-n{font-style:italic}
 .am-cutbanner + .am-wrap{margin-top:0;border-radius:0 0 8px 8px}
 .am-wrap{overflow:auto;max-height:calc(100vh - 250px);border:1px solid #e2e8f0;border-radius:8px;margin-top:10px;background:#fff}
 .am-tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
@@ -5991,7 +5995,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1141</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1142</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -20319,7 +20323,21 @@ function _amAggCut(N) {
   });
   return out;
 }
+/* 【v1.1142】月途中（1〜N日）で、日別データが無い月（去年など）は、月全体の数字を日数で割って出す（按分。§530）
+   金額（総売上・原価・送料・手数料等・粗利・広告実績額・PR・純利益・SEO売上・広告売上）＝月全体 × N ÷ その月の日数。率・ROAS・獲得単価・CVR は月全体のまま。pro:true のしるしを付ける */
 function _amBuild(cutN) {
+  var B = _amBuildRaw(cutN); if (!cutN) return B;
+  var F = _amBuildRaw(0), have = {}; B.rows.forEach(function (r) { have[r.ym] = 1; });
+  var AMT = ['tot', 'as', 'seo', 'ad', 'pr', 'cost', 'ship', 'fee', 'gp', 'net'];
+  F.rows.forEach(function (r) {
+    if (have[r.ym]) return; var dim = new Date(+r.ym.slice(0, 4), +r.ym.slice(5, 7), 0).getDate(), n = Math.min(cutN, dim), o = Object.assign({}, r);
+    AMT.forEach(function (k) { if (o[k] != null) o[k] = o[k] * n / dim; });
+    o.pro = true; o.proN = n; o.proD = dim; o.part = false; B.rows.push(o);
+  });
+  B.rows.sort(function (a, b) { return a.ym < b.ym ? -1 : 1; });
+  return B;
+}
+function _amBuildRaw(cutN) {
   var rows = []; try { rows = (cutN ? _zenMonthlyRowsCut(cutN) : _zenMonthlyRows()) || []; } catch (e) {}
   var G = null; try { G = _zdPrGuessInfo(_zenMonthlyRows()); } catch (e) {}
   rows = _zdPrGuessApply(rows, G);
@@ -20372,7 +20390,7 @@ function renderAllMonth() {
   /* 月全体／月途中、緑の帯、変更記録のスイッチ */
   var bF = document.getElementById('amCutFull'), bC = document.getElementById('amCutPart'), bn = document.getElementById('amCutBanner'), clOn = (typeof _clShow !== 'undefined') ? !!_clShow : true, cb = document.getElementById('amClToggle');
   if (bF) bF.classList.toggle('on', !cutOn); if (bC) { bC.classList.toggle('on', cutOn); bC.textContent = N > 0 ? '月途中（1〜' + N + '日）' : '月途中'; bC.disabled = !(N > 0); bC.title = N > 0 ? '各月の 1〜' + N + '日 だけを合計して並べる（日別データがある月だけ）' : '今月が月末まで入っているので、月途中はありません'; }
-  if (bn) { bn.style.display = cutOn ? '' : 'none'; if (cutOn) bn.innerHTML = '<span class="am-cb-tag">月途中</span><b>各月 1〜' + N + '日 だけの合計です（月全体の数字ではありません）</b><button type="button" onclick="_amSetCut(false)">月全体に戻す</button>'; }
+  if (bn) { bn.style.display = cutOn ? '' : 'none'; if (cutOn) bn.innerHTML = '<span class="am-cb-tag">月途中</span><b>各月 1〜' + N + '日 だけの合計です（月全体の数字ではありません）</b><span class="am-cb-sub">日別データが無い月は、月全体 × ' + N + '日 ÷ その月の日数 で出しています（「按分」のしるし）</span><button type="button" onclick="_amSetCut(false)">月全体に戻す</button>'; }
   if (cb) cb.classList.toggle('on', clOn);
   if (_amMode === 'fy') { setNote(''); var gn0 = document.getElementById('amGuessNote'); if (gn0) gn0.style.display = 'none'; _zdRenderFy(wrap); return; }
   var B = _amBuild(cutOn ? N : 0), rows = B.rows, G = B.G;
@@ -20408,7 +20426,7 @@ function renderAllMonth() {
   };
   var clBadge = function (ym) { var a = CL[ym]; if (!a) return ''; return a.map(function (e) { return '<span class="am-clb" style="background:' + escapeHtml(e.color || '#ea580c') + '" title="' + escapeHtml(e.date + '　' + (e.text || '')) + '">' + escapeHtml(e.text || '変更') + '</span>'; }).join(''); };
   var rowHtml = function (r, kind, top) {   /* kind: ''＝今の行 / 'py'＝前の年の同じ月 */
-    return '<tr class="am-r' + (kind ? ' am-' + kind : '') + (top ? ' am-top' : '') + (r.part ? ' am-part' : '') + (CL[r.ym] ? ' am-cl' : '') + '" data-ym="' + r.ym + '"' + (kind ? ' data-kind="' + kind + '"' : '') + '><td class="am-m"><b>' + ymLabel(r.ym) + '</b>' + (r.part ? '<i>途中 1〜' + B.cut + '日</i>' : '') + clBadge(r.ym) + '</td>' + COLS.map(function (C) { return cell(r, C); }).join('') + '</tr>';
+    return '<tr class="am-r' + (kind ? ' am-' + kind : '') + (top ? ' am-top' : '') + (r.part ? ' am-part' : '') + (r.pro ? ' am-pro' : '') + (CL[r.ym] ? ' am-cl' : '') + '" data-ym="' + r.ym + '"' + (kind ? ' data-kind="' + kind + '"' : '') + '><td class="am-m"><b>' + ymLabel(r.ym) + '</b>' + (r.part ? '<i>途中 1〜' + B.cut + '日</i>' : '') + (r.pro ? '<i class="am-prot" title="この月は日別データが無いので、月全体の数字 × ' + r.proN + '日 ÷ ' + r.proD + '日 で出しています（率・ROAS は月全体のまま）">按分 ' + r.proN + '/' + r.proD + '日</i>' : '') + clBadge(r.ym) + '</td>' + COLS.map(function (C) { return cell(r, C); }).join('') + '</tr>';
   };
   var diffHtml = function (a, b) {
     var tds = COLS.map(function (C) {
@@ -20420,7 +20438,7 @@ function renderAllMonth() {
       if (C.k === 'ad') { var dp = _amDiff(a.pr, b.pr, 'y'); h += '<span class="am-sub">＋PR ' + _amFmtDiff(dp, 'y') + ((a.pe || b.pe) && dp != null ? '<b class="am-q">?</b>' : '') + '</span>'; }
       return '<td class="am-n am-dfc' + cl + '" data-k="' + C.k + '">' + h + '</td>';
     }).join('');
-    return '<tr class="am-r am-df" data-ym="' + a.ym + '" data-kind="df"><td class="am-m am-dm"><b>差異</b><span>' + a.ym.slice(0, 4) + '−' + b.ym.slice(0, 4) + '</span>' + (a.part ? '<i style="color:#94a3b8">途中の月なので出しません</i>' : '') + '</td>' + tds + '</tr>';
+    return '<tr class="am-r am-df" data-ym="' + a.ym + '" data-kind="df"><td class="am-m am-dm"><b>差異</b><span>' + a.ym.slice(0, 4) + '−' + b.ym.slice(0, 4) + '</span>' + (a.part ? '<i style="color:#94a3b8">途中の月なので出しません（月途中に切り替えると比べられます）</i>' : ((a.pro || b.pro) ? '<i class="am-prot" style="display:block">' + (b.pro ? '前年' : '今年') + 'は按分</i>' : '')) + '</td>' + tds + '</tr>';
   };
   var prevOf = function (ym) { return (+ym.slice(0, 4) - 1) + ym.slice(4); };
   var desc = rows.slice().reverse(), body = '';
