@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1140 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1141 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5856,26 +5856,53 @@ img.yf-link:hover{outline:2px solid #0f766e}
 /* ── Ycheck 用 ── 年度別のときは、月別の表のための切り替え（月途中・トップ15・比率表記・配色の説明など）を隠す。右はしの道具（説明・CSV・上部を隠す）は残す */
 #view-graphdata.zd-fy #zdModePair ~ *:not(#zdRightTools):not(.yc-hdr12-btn):not(.yc-reflect-btn):not(.yc-reflect-wrap) { display:none !important; }
 #view-graphdata.zd-fy #btnDownloadZenMonthlyCsv { display:none !important; }
-/* ==================== 【v1.1140】全-月別データ（新しいタブ）（§528） ==================== */
-.am-seg{display:inline-flex}
-.am-seg button{font-size:13px;font-weight:600;padding:6px 13px;border:1px solid #cbd5e1;background:#f1f5f9;color:#64748b;cursor:pointer;margin-left:-1px;line-height:1.2}
-.am-seg button:first-child{border-radius:5px 0 0 5px;margin-left:0}
-.am-seg button:last-child{border-radius:0 5px 5px 0}
-.am-seg button.on{background:#2563eb;border-color:#2563eb;color:#fff;position:relative;z-index:1}
-.am-seg #amMode_fy.on{background:#6d28d9;border-color:#6d28d9}
+/* ==================== 【v1.1140/v1.1141】全-月別データ（新しいタブ）。v1.1141 で ADcheck の見た目に寄せた（§528・§529） ==================== */
+.am-bar{align-items:center;gap:10px;flex-wrap:wrap}
+.am-seg{display:inline-flex;background:#eef0f3;border:1px solid #d7dbe0;border-radius:7px;padding:0;overflow:hidden}
+.am-seg button{font-size:13px;font-weight:600;padding:7px 14px;border:0;border-left:1px solid #d7dbe0;background:transparent;color:#8a94a3;cursor:pointer;line-height:1.2}
+.am-seg button:first-child{border-left:0}
+.am-seg button.on{background:#2f7ff0;color:#fff}
+.am-seg-cut button.on{background:#0f766e;color:#fff}
+.am-seg button:disabled{opacity:.45;cursor:not-allowed}
+.am-clw{display:inline-flex;align-items:stretch}
+.am-cl-toggle{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;padding:6px 12px 6px 8px;border:1px solid #d7dbe0;border-right:0;border-radius:999px 0 0 999px;background:#f1f5f9;color:#8a94a3;cursor:pointer}
+.am-cl-toggle i{display:inline-block;width:28px;height:15px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .15s}
+.am-cl-toggle i::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#fff;transition:left .15s}
+.am-cl-toggle.on{background:#f97316;border-color:#f97316;color:#fff}
+.am-cl-toggle.on i{background:rgba(255,255,255,.45)}
+.am-cl-toggle.on i::after{left:15px}
+.am-cl-edit{font-size:15px;line-height:1;padding:0 11px;border:1px solid #f97316;border-radius:0 999px 999px 0;background:#fff;color:#ea580c;cursor:pointer}
+.am-notes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.am-notes:not(:has(span:not([style*="display:none"]):not([style*="display: none"]))){display:none}
 .am-note{font-size:11.5px;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:3px 9px}
-.am-legend{margin-left:auto;font-size:11px;color:#64748b;white-space:nowrap}
-.am-legend b{margin:0 3px}
-#view-allmonth.am-fy .am-legend{display:none}
-.am-wrap{overflow:auto;max-height:calc(100vh - 215px);border:1px solid #e2e8f0;border-radius:8px;margin-top:8px;background:#fff}
+.am-legend{margin-left:auto;font-size:12px;color:#64748b;white-space:nowrap}
+.am-legend b{margin:0 4px}
+.am-legend span{margin:0 4px;color:#334155}
+#view-allmonth.am-fy .am-legend,#view-allmonth.am-fy .am-colw,#view-allmonth.am-fy #amCutPair,#view-allmonth.am-fy .am-clw{display:none}
+.am-colw{position:relative}
+.am-colbtn{font-size:13px;font-weight:700;padding:7px 14px;border:1px solid #d7dbe0;border-radius:7px;background:#fff;color:#334155;cursor:pointer}
+.am-colpanel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:10px 12px;width:230px}
+.am-colpanel label{display:block;font-size:13px;color:#334155;padding:3px 2px;cursor:pointer;white-space:nowrap}
+.am-cp-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#475569;margin-bottom:6px}
+.am-cp-h button{font-size:11px;padding:2px 7px;border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;color:#475569;cursor:pointer}
+.am-cp-h button:first-of-type{margin-left:auto}
+/* 月途中の緑の帯 */
+.am-cutbanner{display:flex;align-items:center;gap:12px;background:#0f766e;color:#fff;padding:9px 16px;margin-top:10px;border-radius:8px 8px 0 0;font-size:15px}
+.am-cutbanner b{font-weight:800}
+.am-cb-tag{background:#fff;color:#0f766e;font-size:13px;font-weight:800;border-radius:5px;padding:2px 9px}
+.am-cutbanner button{margin-left:auto;font-size:13px;font-weight:700;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.85);border-radius:6px;padding:4px 12px;cursor:pointer}
+.am-cutbanner + .am-wrap{margin-top:0;border-radius:0 0 8px 8px}
+.am-wrap{overflow:auto;max-height:calc(100vh - 250px);border:1px solid #e2e8f0;border-radius:8px;margin-top:10px;background:#fff}
 .am-tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
-.am-tbl th,.am-tbl td{padding:9px 8px;border-bottom:1px solid #eef0f3;white-space:nowrap}
-.am-tbl thead th{position:sticky;top:0;z-index:3;font-size:11.5px;font-weight:700;color:#64748b;line-height:1.25;vertical-align:middle;text-align:center}
-.am-tbl th.am-m{background:#f1f5f9;text-align:center}
-.am-tbl td.am-m{text-align:left;padding-left:14px;background:#fff;position:sticky;left:0;z-index:1}
-.am-tbl td.am-m b{font-size:13.5px;color:#0f172a}
+.am-tbl th,.am-tbl td{padding:11px 8px;border-bottom:1px solid #eef0f3;white-space:nowrap}
+.am-tbl thead th{position:sticky;top:0;z-index:3;font-size:12px;font-weight:700;color:#7c8798;line-height:1.25;vertical-align:middle;text-align:center;padding-top:10px;padding-bottom:10px}
+.am-tbl th.am-m{background:#f1f1ee;text-align:center}
+.am-cutb{display:block;margin:4px auto 0;width:max-content;font-size:11px;font-weight:800;color:#fff;background:#0f766e;border-radius:4px;padding:1px 8px}
+.am-tbl td.am-m{text-align:left;padding-left:16px;background:#fff;position:sticky;left:0;z-index:1}
+.am-tbl td.am-m b{font-size:14px;font-weight:800;color:#0f172a}
+.am-tbl.am-cut td.am-m b{color:#0f766e}
 .am-tbl td.am-m i{display:block;font-style:normal;font-size:10px;color:#0f766e;font-weight:700}
-.am-tbl td.am-n{text-align:right;font-family:'DM Mono',monospace;font-size:13px;color:#1e293b;letter-spacing:-.2px}
+.am-tbl td.am-n{text-align:right;font-family:'DM Mono',monospace;font-size:13.5px;color:#1e293b;letter-spacing:-.2px}
 .am-na{color:#cbd5e1}
 .am-sub{display:block;font-size:10px;color:#64748b;line-height:1.3;font-weight:500}
 .am-q{font-family:'DM Mono',monospace;font-weight:800;color:#d97706;margin-left:1px;font-style:normal;cursor:help}
@@ -5896,17 +5923,23 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .am-hl{background:#fed7aa}.am-gl{background:#fff7ed}
 .am-tbl tbody tr.am-r:hover td{filter:brightness(.965)}
 .am-tbl tr.am-part td.am-m{background:#f0fdfa}
-/* 前年同月比：今年の行＝上に太い線、前の年の行＝グレー、差の行＝うすい地 */
-.am-tbl.am-yoy tr.am-top td{border-top:2px solid #94a3b8}
-.am-tag{display:inline-block;font-size:10px;font-weight:700;color:#64748b;background:#e2e8f0;border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}
-.am-tagd{background:#fde68a;color:#92400e}
-.am-dl{font-size:11px;color:#64748b}
-.am-tbl tr.am-py td.am-m b{color:#64748b;font-weight:600}
-.am-tbl tr.am-py td.am-n{color:#64748b;font-size:12.5px}
-.am-tbl tr.am-df td{background:#fffbeb!important;padding-top:5px;padding-bottom:5px}
-.am-tbl tr.am-df td.am-n{font-size:12px;color:#64748b;font-weight:600}
-.am-tbl tr.am-df td.am-up{color:#15803d}
-.am-tbl tr.am-df td.am-dn{color:#dc2626}
+/* 変更記録がある月：オレンジの点線で囲む＋月の下に内容のしるし */
+.am-tbl tr.am-cl td{border-top:2px dashed #f97316;border-bottom:2px dashed #f97316}
+.am-tbl tr.am-cl td:first-child{border-left:2px dashed #f97316}
+.am-tbl tr.am-cl td:last-child{border-right:2px dashed #f97316}
+.am-clb{display:block;width:max-content;max-width:150px;overflow:hidden;text-overflow:ellipsis;margin-top:4px;font-size:10.5px;font-weight:800;color:#fff;border-radius:4px;padding:1px 8px}
+/* 前年同月比：2行の組を太い線で区切る。前の年の行も同じ字・同じ色分け。差異の行＝うすいグレーの地 */
+.am-tbl.am-yoy tr.am-top td{border-top:2.5px solid #5b6472}
+.am-tbl.am-yoy tbody tr:first-child td{border-top:0}
+.am-tbl tr.am-df td{background:#f1f5f9!important;padding-top:7px;padding-bottom:7px}
+.am-tbl td.am-dm{text-align:center;padding-left:8px}
+.am-tbl td.am-dm b{font-size:13px;color:#475569}
+.am-tbl td.am-dm span{display:block;font-size:10.5px;color:#94a3b8;font-family:'DM Mono',monospace}
+.am-tbl tr.am-df td.am-n{color:#64748b;line-height:1.25}
+.am-tbl tr.am-df td.am-n b{font-size:13.5px;font-weight:800}
+.am-dp{display:block;font-size:10.5px;font-weight:600}
+.am-tbl tr.am-df td.am-up{color:#1565C0}
+.am-tbl tr.am-df td.am-dn{color:#b3261e}
 </style>
 </head>
 <body>
@@ -5958,7 +5991,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1140</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1141</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -6893,14 +6926,22 @@ img.yf-link:hover{outline:2px solid #0f766e}
     <div class="view" id="view-allmonth">
       <div class="card">
         <h3 class="card-title">全-月別データ</h3>
-        <div class="filters" id="amToolbar" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <!-- 【v1.1141】ツールバーを ADcheck の全-月別データの並びに合わせた（§529）：見方｜月全体・月途中｜変更記録 ✎｜…｜配色｜項目調整 -->
+        <div class="filters am-bar" id="amToolbar">
           <span class="am-seg">
-            <button type="button" id="amMode_normal" onclick="_amSetMode('normal')">通常</button><button type="button" id="amMode_yoy" onclick="_amSetMode('yoy')" title="直近12か月を、前の年の同じ月と上下に並べる">前年同月比</button><button type="button" id="amMode_yoydiff" onclick="_amSetMode('yoydiff')" title="前年同月比の並びで、組の下に「今年−前年」の差を出す">前年同月比差異</button><button type="button" id="amMode_fy" onclick="_amSetMode('fy')" title="年度（5月〜翌年4月）ごとに、今の年度と1つ前の年度を横に並べて比べる">年度別</button>
+            <button type="button" id="amMode_normal" onclick="_amSetMode('normal')">通常</button><button type="button" id="amMode_yoy" onclick="_amSetMode('yoy')" title="直近12か月を、前の年の同じ月と上下に並べる">前年同月比</button><button type="button" id="amMode_yoydiff" onclick="_amSetMode('yoydiff')" title="前年同月比の並びで、組の下に「今年−前年」の差異を出す">前年同月比差異</button><button type="button" id="amMode_fy" onclick="_amSetMode('fy')" title="年度（5月〜翌年4月）ごとに、今の年度と1つ前の年度を横に並べて比べる">年度別</button>
           </span>
-          <span id="amGuessNote" class="zd-guess-note" style="display:none"></span>
-          <span id="amNote" class="am-note" style="display:none"></span>
-          <span class="am-legend">配色：<b class="c-g1">上位10%</b> <b class="c-g2">上位20%</b> <span>中間</span> <b class="c-o">下位20%</b> <b class="c-r">下位10%</b> <span style="color:#94a3b8">（直近12か月。原価率・獲得単価は低いほうが上位）</span></span>
+          <span class="am-seg am-seg-cut" id="amCutPair">
+            <button type="button" id="amCutFull" onclick="_amSetCut(false)" title="月まるごとの数字">月全体</button><button type="button" id="amCutPart" onclick="_amSetCut(true)">月途中</button>
+          </span>
+          <span class="am-clw">
+            <button type="button" class="am-cl-toggle" id="amClToggle" onclick="clToggleShow()" title="ショップ全体の変更記録がある月を、オレンジの点線で囲んで出す／消す"><i></i>変更記録</button><button type="button" class="am-cl-edit" onclick="openClShopModal()" title="変更記録を登録・削除する">✎</button>
+          </span>
+          <span class="am-legend">配色: <b class="c-g1">上位10%</b> <b class="c-g2">上位20%</b> <span>中間</span> <b class="c-o">下位20%</b> <b class="c-r">下位10%</b></span>
+          <span class="am-colw"><button type="button" class="am-colbtn" onclick="_amColPanel()" title="出す列を選ぶ">項目調整</button><div id="amColPanel" class="am-colpanel" style="display:none"></div></span>
         </div>
+        <div class="am-notes"><span id="amGuessNote" class="zd-guess-note" style="display:none"></span><span id="amNote" class="am-note" style="display:none"></span></div>
+        <div class="am-cutbanner" id="amCutBanner" style="display:none"></div>
         <div class="am-wrap" id="amTableWrap"></div>
       </div>
     </div>
@@ -20227,8 +20268,25 @@ function _zdRenderFy(wrap) {
 //     ・獲得単価＝広告実績額 ÷ 広告経由の注文数
 //     ・PR実績額が無い昔の月は予測値（§520）。予測値を使った数字は後ろに ?
 //   色：直近12か月（途中の月は入れない）の中での順位。上位10%＝青・上位20%＝緑・下位20%＝オレンジ・下位10%＝赤。原価率・獲得単価は低いほうが上位
+//   【v1.1141】見た目と動きを ADcheck の全-月別データに寄せた（§529）：
+//     ・月全体／月途中（1〜N日）の切り替えと、月途中のときの緑の帯（各月 1〜N日 だけの合計）。月途中は日別データがある月だけ
+//     ・変更記録（ショップ全体の変更記録がある月を、オレンジの点線で囲んで、月の下に内容のしるし）＋ ✎（変更記録を開く）
+//     ・項目調整（列を出す／隠す。ycheck_am_hidden に保存）
+//     ・前年同月比：2行の組を太い線で区切る。前の年の行にも順位の色。差異の行＝「差異 2026−2025」、金額の下に %、プラス＝青・マイナス＝赤
 // ============================================================================
 var _amMode = 'normal';
+var _amCut = false;   /* 月途中（1〜N日）で見るか */
+function _amSetCut(on) { _amCut = !!on; renderAllMonth(); }
+window._amSetCut = _amSetCut;
+var _amHidden = (function () { try { return new Set(JSON.parse(localStorage.getItem('ycheck_am_hidden') || '[]')); } catch (e) { return new Set(); } })();
+function _amToggleCol(k) { if (_amHidden.has(k)) _amHidden.delete(k); else _amHidden.add(k); try { localStorage.setItem('ycheck_am_hidden', JSON.stringify(Array.from(_amHidden))); } catch (e) {} renderAllMonth(); _amColPanel(true); }
+function _amColReset() { _amHidden.clear(); try { localStorage.removeItem('ycheck_am_hidden'); } catch (e) {} renderAllMonth(); _amColPanel(true); }
+function _amColPanel(keep) {
+  var p = document.getElementById('amColPanel'); if (!p) return; if (!keep && p.style.display !== 'none') { p.style.display = 'none'; return; }
+  p.innerHTML = '<div class="am-cp-h">出す列を選ぶ<button type="button" onclick="_amColReset()">ぜんぶ出す</button><button type="button" onclick="document.getElementById(\'amColPanel\').style.display=\'none\'">閉じる</button></div>' + AM_COLS.map(function (C) { return '<label><input type="checkbox"' + (_amHidden.has(C.k) ? '' : ' checked') + ' onchange="_amToggleCol(\'' + C.k + '\')"> ' + C.l.replace('<br>', '') + '</label>'; }).join('');
+  p.style.display = '';
+}
+window._amToggleCol = _amToggleCol; window._amColReset = _amColReset; window._amColPanel = _amColPanel;
 function _amSetMode(m) { _amMode = (m === 'yoy' || m === 'yoydiff' || m === 'fy') ? m : 'normal'; renderAllMonth(); }
 window._amSetMode = _amSetMode;
 var AM_COLS = [
@@ -20250,21 +20308,33 @@ var AM_COLS = [
   { k: 'cvr',   l: '広告CVR',         g: 'l', f: 'p1', good: 'hi', tip: '全-月別詳細の「広告CVR」と同じ' }
 ];
 var AM_GUESS = { net: 1, nr: 1, psr: 1 };   /* PR実績額が予測値のとき、? を付ける列（広告実績額のマスは、PR の行にだけ付ける） */
-function _amBuild() {
-  var rows = []; try { rows = _zenMonthlyRows() || []; } catch (e) {}
-  var G = _zdPrGuessInfo(rows); rows = _zdPrGuessApply(rows, G);
+/* 月途中（1〜N日）の、商品ごとの売上・広告実績額・注文数：{ym:{code:{rev,adCost,orders}}}（日別データから） */
+function _amAggCut(N) {
+  var out = {}, D = ensureDaily(), days = {};
+  ['item', 'ad'].forEach(function (k) { Object.keys(D[k] || {}).forEach(function (d) { if (isYmd(d) && +d.slice(8, 10) <= N) days[d] = 1; }); });
+  Object.keys(days).forEach(function (d) {
+    var it = dailyItemOf(d), ad = dailyAdOf(d), ym = ymOf(d), mm = out[ym] || (out[ym] = {});
+    Object.keys(it).forEach(function (c) { var o = mm[c] || (mm[c] = { rev: 0, adCost: 0, orders: 0 }); o.rev += +it[c].revenue || 0; o.orders += +it[c].orders || 0; });
+    Object.keys(ad).forEach(function (c) { var o = mm[c] || (mm[c] = { rev: 0, adCost: 0, orders: 0 }); o.adCost += +ad[c].adCost || 0; });
+  });
+  return out;
+}
+function _amBuild(cutN) {
+  var rows = []; try { rows = (cutN ? _zenMonthlyRowsCut(cutN) : _zenMonthlyRows()) || []; } catch (e) {}
+  var G = null; try { G = _zdPrGuessInfo(_zenMonthlyRows()); } catch (e) {}
+  rows = _zdPrGuessApply(rows, G);
   var cut = 0; try { cut = _zdLatestCut() || 0; } catch (e) {}
   var ms = rows.filter(function (r) { return r && /^\d{4}-\d{2}$/.test(String(r.month)); }).sort(function (a, b) { return a.month < b.month ? -1 : 1; });
   var latest = ms.length ? ms[ms.length - 1].month : '', ALL = null;
-  if (_zk.data) { try { ALL = _pfAggAll(); } catch (e) { ALL = null; } }
+  if (_zk.data) { try { ALL = cutN ? _amAggCut(cutN) : _pfAggAll(); } catch (e) { ALL = null; } }
   var out = ms.map(function (r) {
     var ym = r.month, tot = +r.totSales || 0, im = +r.spend || 0, pr = (r.prCost != null) ? +r.prCost : null, ord = +r.orders || 0;
     var o = { ym: ym, tot: tot, as: +r.adSales || 0, seo: (r.seoSales != null ? +r.seoSales : null), ad: im, pr: pr, pe: !!r._prGuess, pp: !!r._prPartial,
       psr: (r.prSalesRoas != null ? +r.prSalesRoas : null), aroas: (r.roas != null ? +r.roas : null), cpa: (ord > 0 && im > 0) ? im / ord : null, cvr: (r.cvr != null ? +r.cvr : null),
-      part: !!(cut && ym === latest), cost: null, cr: null, ship: null, fee: null, gp: null, gr: null, net: null, nr: null, cover: null };
+      part: !!(!cutN && cut && ym === latest), cost: null, cr: null, ship: null, fee: null, gp: null, gr: null, net: null, nr: null, cover: null };
     if (ALL && ALL[ym] && tot > 0) {
       try {
-        var A = ALL[ym], PR = _pfPrAlloc(ym, A), Q = _pfQtyMap(ym), c = 0, s = 0, g = 0, tOk = 0, tAll = 0, n = 0;
+        var A = ALL[ym], PR = cutN ? { tot: null, by: {} } : _pfPrAlloc(ym, A), Q = cutN ? { q: {} } : _pfQtyMap(ym), c = 0, s = 0, g = 0, tOk = 0, tAll = 0, n = 0;
         Object.keys(A).forEach(function (code) { if (!((+A[code].rev || 0) > 0)) return; var v = _pfVals(code, A[code], PR, Q); tAll += v.tot; if (!v.none && v.gp != null) { g += v.gp; c += (v.cost || 0); s += (v.ship || 0); tOk += v.tot; n++; } });
         if (n) { o.cost = c; o.ship = s; o.gp = g; o.fee = tOk - c - s - g; o.cr = c / tot * 100; o.gr = g / tot * 100; o.net = g - im - (pr || 0); o.nr = o.net / tot * 100; o.cover = tAll > 0 ? tOk / tAll * 100 : null; }
       } catch (e) {}
@@ -20297,12 +20367,22 @@ function renderAllMonth() {
   var vw = document.getElementById('view-allmonth'); if (vw) vw.classList.toggle('am-fy', _amMode === 'fy');
   try { _zkAuto(); } catch (e) {}
   var noteEl = document.getElementById('amNote'), setNote = function (t) { if (noteEl) { noteEl.style.display = t ? '' : 'none'; noteEl.textContent = t || ''; } };
-  if (_amMode === 'fy') { setNote(''); _zdRenderFy(wrap); return; }
-  var B = _amBuild(), rows = B.rows, G = B.G;
+  var N = 0; try { N = _zdLatestCut() || 0; } catch (e) {}
+  var cutOn = !!(_amCut && N > 0 && _amMode !== 'fy');
+  /* 月全体／月途中、緑の帯、変更記録のスイッチ */
+  var bF = document.getElementById('amCutFull'), bC = document.getElementById('amCutPart'), bn = document.getElementById('amCutBanner'), clOn = (typeof _clShow !== 'undefined') ? !!_clShow : true, cb = document.getElementById('amClToggle');
+  if (bF) bF.classList.toggle('on', !cutOn); if (bC) { bC.classList.toggle('on', cutOn); bC.textContent = N > 0 ? '月途中（1〜' + N + '日）' : '月途中'; bC.disabled = !(N > 0); bC.title = N > 0 ? '各月の 1〜' + N + '日 だけを合計して並べる（日別データがある月だけ）' : '今月が月末まで入っているので、月途中はありません'; }
+  if (bn) { bn.style.display = cutOn ? '' : 'none'; if (cutOn) bn.innerHTML = '<span class="am-cb-tag">月途中</span><b>各月 1〜' + N + '日 だけの合計です（月全体の数字ではありません）</b><button type="button" onclick="_amSetCut(false)">月全体に戻す</button>'; }
+  if (cb) cb.classList.toggle('on', clOn);
+  if (_amMode === 'fy') { setNote(''); var gn0 = document.getElementById('amGuessNote'); if (gn0) gn0.style.display = 'none'; _zdRenderFy(wrap); return; }
+  var B = _amBuild(cutOn ? N : 0), rows = B.rows, G = B.G;
   if (!rows.length) { setNote(''); wrap.innerHTML = '<div style="padding:50px;text-align:center;color:var(--text3)">データがありません</div>'; return; }
+  var COLS = AM_COLS.filter(function (C) { return !_amHidden.has(C.k); });
   var by = {}; rows.forEach(function (r) { by[r.ym] = r; });
   var GT = escapeHtml(_zdPrGuessText(G)).replace(/\n/g, '&#10;');
-  /* 色：直近12か月（途中の月は入れない）の中での順位 */
+  /* 変更記録（ショップ全体）：月ごと */
+  var CL = {}; if (clOn) { try { clShopList().forEach(function (e) { var k = String(e.date).slice(0, 7); (CL[k] || (CL[k] = [])).push(e); }); } catch (e) {} }
+  /* 色：直近12か月（月全体のときは、途中の月は入れない）の中での順位 */
   var pool = rows.filter(function (r) { return !r.part; }).slice(-12), dist = {};
   AM_COLS.forEach(function (C) { if (!C.good) return; var a = pool.filter(function (r) { return !(r.pp && (C.k === 'net' || C.k === 'nr')); }).map(function (r) { return r[C.k]; }).filter(function (v) { return v != null && isFinite(v); }); a.sort(function (x, y) { return C.good === 'hi' ? y - x : x - y; }); dist[C.k] = a; });
   var rank = function (C, v) {
@@ -20312,48 +20392,49 @@ function renderAllMonth() {
     if (better < t1) return ' c-g1'; if (better < t2) return ' c-g2'; if (worse < t1) return ' c-r'; if (worse < t2) return ' c-o'; return '';
   };
   var ymLabel = function (ym) { return ym.slice(0, 4) + '年' + ym.slice(5, 7) + '月'; };
-  var cell = function (r, C, cls) {
+  var cell = function (r, C) {
     var v = r[C.k], h = _amFmt(v, C.f), tt = '';
     if (C.k === 'ad') {
       var sub = (r.pr != null) ? ('<span class="am-sub' + (r.pe ? ' am-gs' : '') + '"' + (r.pe ? ' title="' + GT + '"' : (r.pp ? ' title="PRオプションのレポートが、この月の一部の日ぶんしか入っていません"' : '')) + '>' + (r.pp ? '<span style="color:#b45309">⚠</span>' : '') + '＋PR ' + _amFmt(r.pr, 'y') + (r.pe ? '<b class="am-q">?</b>' : '') + '</span>') : '<span class="am-sub am-na">＋PR —</span>';
-      return '<td class="am-n am-g' + C.g + (cls || '') + '" data-k="ad">' + h + sub + '</td>';
+      return '<td class="am-n am-g' + C.g + '" data-k="ad">' + h + sub + '</td>';
     }
     var gs = (r.pe && AM_GUESS[C.k] && v != null);
     /* PR のレポートが一部の日ぶんだけの月（⚠）：純利益・純利益率は PR費が足りないぶん多めに出るので、色を付けず ⚠ を付ける */
-    if (r.pp && (C.k === 'net' || C.k === 'nr') && v != null) return '<td class="am-n am-g' + C.g + (cls || '') + ' am-gs" data-k="' + C.k + '" title="PRオプションのレポートが、この月の一部の日ぶんしか入っていません。PR実績額が足りないぶん、純利益は多めに出ています"><span style="color:#b45309;font-style:normal">⚠</span> ' + h + '</td>';
+    if (r.pp && (C.k === 'net' || C.k === 'nr') && v != null) return '<td class="am-n am-g' + C.g + ' am-gs" data-k="' + C.k + '" title="PRオプションのレポートが、この月の一部の日ぶんしか入っていません。PR実績額が足りないぶん、純利益は多めに出ています"><span style="color:#b45309;font-style:normal">⚠</span> ' + h + '</td>';
     if (gs) { h += '<b class="am-q">?</b>'; tt = GT; }
     else if ((C.k === 'cost' || C.k === 'ship' || C.k === 'fee' || C.k === 'gp' || C.k === 'gr' || C.k === 'cr' || C.k === 'net' || C.k === 'nr') && r.cover != null && r.cover < 99.5) tt = '原価と送料が入っている商品のぶんだけです（その商品の売上は、総売上の ' + r.cover.toFixed(0) + '%）';
     var neg = ((C.k === 'gp' || C.k === 'net' || C.k === 'nr' || C.k === 'gr') && v != null && v < 0);
-    return '<td class="am-n am-g' + C.g + (cls || '') + (gs ? ' am-gs' : (neg ? ' am-neg' : (cls ? '' : rank(C, v)))) + '" data-k="' + C.k + '"' + (tt ? ' title="' + tt + '"' : '') + '>' + h + '</td>';
+    return '<td class="am-n am-g' + C.g + (gs ? ' am-gs' : (neg ? ' am-neg' : rank(C, v))) + '" data-k="' + C.k + '"' + (tt ? ' title="' + tt + '"' : '') + '>' + h + '</td>';
   };
-  var rowHtml = function (r, kind) {   /* kind: ''＝今の行 / 'py'＝前の年の同じ月 */
-    return '<tr class="am-r' + (kind ? ' am-' + kind : '') + (r.part ? ' am-part' : '') + '" data-ym="' + r.ym + '"' + (kind ? ' data-kind="' + kind + '"' : '') + '><td class="am-m">' + (kind === 'py' ? '<span class="am-tag">前年</span>' : '') + '<b>' + ymLabel(r.ym) + '</b>' + (r.part ? '<i>途中 1〜' + B.cut + '日</i>' : '') + '</td>' + AM_COLS.map(function (C) { return cell(r, C, kind === 'py' ? ' am-pyc' : ''); }).join('') + '</tr>';
+  var clBadge = function (ym) { var a = CL[ym]; if (!a) return ''; return a.map(function (e) { return '<span class="am-clb" style="background:' + escapeHtml(e.color || '#ea580c') + '" title="' + escapeHtml(e.date + '　' + (e.text || '')) + '">' + escapeHtml(e.text || '変更') + '</span>'; }).join(''); };
+  var rowHtml = function (r, kind, top) {   /* kind: ''＝今の行 / 'py'＝前の年の同じ月 */
+    return '<tr class="am-r' + (kind ? ' am-' + kind : '') + (top ? ' am-top' : '') + (r.part ? ' am-part' : '') + (CL[r.ym] ? ' am-cl' : '') + '" data-ym="' + r.ym + '"' + (kind ? ' data-kind="' + kind + '"' : '') + '><td class="am-m"><b>' + ymLabel(r.ym) + '</b>' + (r.part ? '<i>途中 1〜' + B.cut + '日</i>' : '') + clBadge(r.ym) + '</td>' + COLS.map(function (C) { return cell(r, C); }).join('') + '</tr>';
   };
   var diffHtml = function (a, b) {
-    var tds = AM_COLS.map(function (C) {
+    var tds = COLS.map(function (C) {
       if (a.part) return '<td class="am-n am-dfc"><span class="am-na">—</span></td>';
-      var d = _amDiff(a[C.k], b[C.k], C.f), cl = '';
-      if (d != null && d !== 0 && C.good) cl = ((d > 0) === (C.good === 'hi')) ? ' am-up' : ' am-dn';
-      var h = _amFmtDiff(d, C.f);
+      var d = _amDiff(a[C.k], b[C.k], C.f), cl = (d != null && d !== 0) ? (d > 0 ? ' am-up' : ' am-dn') : '';
+      var h = '<b>' + _amFmtDiff(d, C.f) + '</b>' + ((C.k !== 'ad' && (a.pe || b.pe) && AM_GUESS[C.k] && d != null) ? '<b class="am-q" title="' + GT + '">?</b>' : '');
+      /* 金額の列は、下に %（前の年に対して）。率・ROAS の列は pt だけ */
+      if (C.f === 'y' && d != null) { var bb = Math.round(b[C.k]); if (bb > 0 && Math.round(a[C.k]) >= 0) h += '<span class="am-dp">' + (d > 0 ? '+' : (d < 0 ? '−' : '±')) + Math.abs(d / bb * 100).toFixed(1) + '%</span>'; }
       if (C.k === 'ad') { var dp = _amDiff(a.pr, b.pr, 'y'); h += '<span class="am-sub">＋PR ' + _amFmtDiff(dp, 'y') + ((a.pe || b.pe) && dp != null ? '<b class="am-q">?</b>' : '') + '</span>'; }
-      else if ((a.pe || b.pe) && AM_GUESS[C.k] && d != null) h += '<b class="am-q" title="' + GT + '">?</b>';
       return '<td class="am-n am-dfc' + cl + '" data-k="' + C.k + '">' + h + '</td>';
     }).join('');
-    return '<tr class="am-r am-df" data-ym="' + a.ym + '" data-kind="df"><td class="am-m"><span class="am-tag am-tagd">差</span>' + (a.part ? '<i style="color:#94a3b8">途中の月なので、差は出しません</i>' : '<span class="am-dl">今年 − 前年</span>') + '</td>' + tds + '</tr>';
+    return '<tr class="am-r am-df" data-ym="' + a.ym + '" data-kind="df"><td class="am-m am-dm"><b>差異</b><span>' + a.ym.slice(0, 4) + '−' + b.ym.slice(0, 4) + '</span>' + (a.part ? '<i style="color:#94a3b8">途中の月なので出しません</i>' : '') + '</td>' + tds + '</tr>';
   };
   var prevOf = function (ym) { return (+ym.slice(0, 4) - 1) + ym.slice(4); };
   var desc = rows.slice().reverse(), body = '';
-  if (_amMode === 'normal') body = desc.map(function (r) { return rowHtml(r, ''); }).join('');
+  if (_amMode === 'normal') body = desc.map(function (r) { return rowHtml(r, '', false); }).join('');
   else {
     /* 前年同月比：直近12か月を、前の年の同じ月と組にして並べる（差異は、その下に 今年−前年） */
     desc.slice(0, 12).forEach(function (r) {
-      var p = by[prevOf(r.ym)]; body += rowHtml(r, '').replace('class="am-r', 'class="am-r am-top');
-      if (p) { body += rowHtml(p, 'py'); if (_amMode === 'yoydiff') body += diffHtml(r, p); }
-      else body += '<tr class="am-r am-py" data-ym="' + prevOf(r.ym) + '" data-kind="py"><td class="am-m"><span class="am-tag">前年</span><b>' + ymLabel(prevOf(r.ym)) + '</b></td><td class="am-n am-pyc" colspan="' + AM_COLS.length + '" style="text-align:left;color:#94a3b8">データなし</td></tr>';
+      var p = by[prevOf(r.ym)]; body += rowHtml(r, '', true);
+      if (p) { body += rowHtml(p, 'py', false); if (_amMode === 'yoydiff') body += diffHtml(r, p); }
+      else body += '<tr class="am-r am-py am-nodata" data-ym="' + prevOf(r.ym) + '" data-kind="py"><td class="am-m"><b>' + ymLabel(prevOf(r.ym)) + '</b></td><td class="am-n" colspan="' + COLS.length + '" style="text-align:left;color:#94a3b8">' + (cutOn ? '1〜' + N + '日の日別データがありません' : 'データなし') + '</td></tr>';
     });
   }
-  var head = '<tr><th class="am-m">月</th>' + AM_COLS.map(function (C) { return '<th class="am-n am-h' + C.g + '" title="' + C.tip + '">' + C.l + '</th>'; }).join('') + '</tr>';
-  wrap.innerHTML = '<table class="am-tbl' + (_amMode !== 'normal' ? ' am-yoy' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  var head = '<tr><th class="am-m">月' + (cutOn ? '<span class="am-cutb">1〜' + N + '日</span>' : '') + '</th>' + COLS.map(function (C) { return '<th class="am-n am-h' + C.g + '" title="' + C.tip + '">' + C.l + '</th>'; }).join('') + '</tr>';
+  wrap.innerHTML = '<table class="am-tbl' + (_amMode !== 'normal' ? ' am-yoy' : '') + (cutOn ? ' am-cut' : '') + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
   /* 上の注意書き */
   var note = '';
   if (!_zk.data) note = _zk.needKey ? '在庫金額計算くんのキーが入っていないので、原価・粗利・純利益は出せません（個別-価格入力の 🔑 から入れられます）' : (_zk.loading ? '原価を読んでいます…（読めたら原価・粗利・純利益が出ます）' : '原価が読めていないので、原価・粗利・純利益は出せません（個別-価格入力を開いて確かめてください）');
