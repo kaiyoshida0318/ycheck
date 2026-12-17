@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1142 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1143 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -5944,6 +5944,9 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .am-dp{display:block;font-size:10.5px;font-weight:600}
 .am-tbl tr.am-df td.am-up{color:#1565C0}
 .am-tbl tr.am-df td.am-dn{color:#b3261e}
+/* 【v1.1143】レポート追加：古い⑤⑥でも入れる（§531） */
+.yc-force-old{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#64748b;margin:8px 2px 2px;cursor:pointer;width:max-content}
+.yc-force-old input{margin:0}
 </style>
 </head>
 <body>
@@ -5995,7 +5998,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1142</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1143</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -8229,6 +8232,8 @@ img.yf-link:hover{outline:2px solid #0f766e}
       </div>
     </div>
 
+    <!-- 【v1.1143】取り込み済みより古い⑤⑥は入れない。入れたいときだけチェック（§531） -->
+    <label class="yc-force-old" title="ふつうは外したまま。取り込み済みの設定値より古い ⑤PRオプ料率・⑥入札価格 は、上書きを防ぐために入れません。わざと古い状態に戻したいときだけチェックして、ファイルを入れ直してください"><input type="checkbox" id="ycForceOldSnap"> 取り込み済みより古い⑤⑥でも入れる（ふつうは外したまま）</label>
     <div class="validation-box" id="validationBox">
       <div class="validation-msg" id="validationMsg">📋 その日の6ファイル（①広告詳細・②商品別売上・③ショップ売上・④PRオプション実績＝日別／⑤PRオプ料率・⑥入札価格＝最新値）をまとめてドロップしてください</div>
     </div>
@@ -13276,6 +13281,24 @@ function _ycGetTsFromContent(kind, name) {
   }
   return null;
 }
+// 【v1.1143】⑤PRオプ料率・⑥入札価格（日付を持たない最新値）の「取り込み済みの取得日時」（§531）
+//   保存先：state.rankMeta.snapTs = { bid:{ts,name,by}, proRate:{…} }（rankMeta は localStorage・GitHub に載る。順位データで rankMeta を差し替えるときも残す＝_assignRankMetaKeepSpot）
+//   ・取り込み（アップロード実行）のたびに、使ったファイルの取得日時を書く。
+//   ・次に入れるファイルの取得日時がこれより古ければ、入れない（古い設定値での上書きを防ぐ）。同じ・新しいなら入れる。
+//   ・まだ記録が無い（この版より前に取り込んだだけ）ときは、今までどおり入れる。
+//   ・「取り込み済みより古い⑤⑥でも入れる」（#ycForceOldSnap）にチェックがあれば入れる。
+function _ycSnapStored(kind) { const s = (state.rankMeta && state.rankMeta.snapTs) || {}; return s[kind] || {}; }
+function _ycSnapIsOlder(kind, ts) {
+  try { const f = document.getElementById('ycForceOldSnap'); if (f && f.checked) return false; } catch (e) {}
+  const st = +(_ycSnapStored(kind).ts) || 0; return !!(st && ts && ts < st);
+}
+function _ycSnapRemember(kind, b) {
+  if (!b || !b.ts) return; state.rankMeta = state.rankMeta || {}; const s = state.rankMeta.snapTs || (state.rankMeta.snapTs = {});
+  s[kind] = { ts: b.ts, name: b.filename || '', by: b.tsBy || '' };
+}
+function _ycSnapMerge(a, b) {   /* 種類ごとに、取得日時が新しいほうを残す */
+  const o = {}; [a || {}, b || {}].forEach(x => { Object.keys(x).forEach(k => { if (x[k] && x[k].ts && (!o[k] || x[k].ts > o[k].ts)) o[k] = x[k]; }); }); return o;
+}
 function _ycFmtTs(t) {
   if (!t) return '—';
   const d = new Date(t), p = n => String(n).padStart(2, '0');
@@ -13320,7 +13343,7 @@ async function processFiles(files) {
   _dailyStageTs = { overall: {}, item: {}, ad: {}, pr: {} };            // 【v1.1047】
   _dailyStageNoRow = {};                                                  // 【v1.1105】
   _ycImportUnknown = [];   // 【v1.0836】店を判別できなかったファイル（アップロード実行の前に確認する）
-  const R = _ycImportReport = { picked: files.length, csv: csvFiles.length, used: 0, skipped: [], unreadable: [], multiDay: [], otherShop: [], kinds: {} };
+  const R = _ycImportReport = { picked: files.length, csv: csvFiles.length, used: 0, skipped: [], unreadable: [], multiDay: [], otherShop: [], kinds: {}, olderSnap: [], snapPick: [] };   /* 【v1.1143】olderSnap＝取り込み済みより古い⑤⑥／snapPick＝複数あった⑤⑥のうち使った1つ（§531） */
   const isDaily = k => DAILY_TYPE_KEYS.indexOf(k) >= 0;
   const isSnap = k => k === 'bid' || k === 'proRate' || k === 'master';
 
@@ -13391,6 +13414,7 @@ async function processFiles(files) {
       picked = m;
     });
     if (picked) chosen.push(picked);
+    if (picked && isSnap(picked.kind) && list.length > 1) R.snapPick.push({ kind: picked.kind, name: picked.name, ts: picked.ts, tsBy: picked.tsBy, n: list.length });   /* 【v1.1143】§531 */
   });
 
   // ---- 5. 残ったファイルを、データの日付の古い順に取り込む（日付の無いものは後ろ）
@@ -13443,11 +13467,17 @@ async function processFiles(files) {
         const month = detectMonthFromRows(rows);
         state.uploadBuffer.ad = { rows, filename: file.name, month };
         log(`✓ 広告詳細レポートをバッファへ (${rows.length}行, 月=${month || '?'})`, 'ok');
+      } else if ((kind === 'bid' || kind === 'proRate') && _ycSnapIsOlder(kind, m.ts)) {
+        /* 【v1.1143】取り込み済みの設定値より古い⑤⑥は入れない（古い値で上書きしないため。§531）。「古くても入れる」にチェックがあれば入れる */
+        const _st = _ycSnapStored(kind), _t = reportTypeOf(kind);
+        R.used = Math.max(0, R.used - 1); R.olderSnap.push({ kind, name: file.name, ts: m.ts, stored: _st.ts });
+        log(`⏭ ${_t.badge} ${_t.label}：取り込み済み（取得 ${_ycFmtTs(_st.ts)}）より古いファイルなので入れません（${file.name} / 取得 ${_ycFmtTs(m.ts)}・${m.tsBy}）。古い設定値で上書きしないためです。それでも入れるときは、下の「取り込み済みより古い⑤⑥でも入れる」にチェックして入れ直してください。`, 'warn');
+        continue;
       } else if (kind === 'bid') {
-        state.uploadBuffer.bid = { rows, filename: file.name };
+        state.uploadBuffer.bid = { rows, filename: file.name, ts: m.ts, tsBy: m.tsBy };
         log(`✓ 入札価格をバッファへ (${rows.length}行 / 取得 ${_ycFmtTs(m.ts)})`, 'ok');
       } else if (kind === 'proRate') {
-        state.uploadBuffer.proRate = { rows, filename: file.name };
+        state.uploadBuffer.proRate = { rows, filename: file.name, ts: m.ts, tsBy: m.tsBy };
         log(`✓ PRオプ料率をバッファへ (${rows.length}行 / 取得 ${_ycFmtTs(m.ts)})`, 'ok');
       } else if (kind === 'master') {
         state.uploadBuffer.master = { rows, filename: file.name };
@@ -13472,6 +13502,9 @@ function _ycImportReportLog(R) {
   log(`📋 取り込みの整理：選んだファイル ${R.picked}件（CSV ${R.csv}件）／取り込む ${R.used}件／古い重複として読み飛ばし ${R.skipped.length}件`
     + '（同じ種類・同じ日付は、取得日時がいちばん新しいものだけを使います）', R.skipped.length ? 'ok' : 'info');
   if (R.skipped.length) log(`　読み飛ばし：${short(R.skipped.map(m => m.name), 6)}`, 'info');
+  /* 【v1.1143】⑤⑥が複数あったとき：どれを使ったか・何で新旧を決めたか（§531） */
+  (R.snapPick || []).forEach(p => { const t = reportTypeOf(p.kind) || {}; log(`　${t.badge || ''} ${t.label || p.kind}：${p.n}件のうち、いちばん新しい「${p.name}」（取得 ${_ycFmtTs(p.ts)}）を使います。新旧の決め手＝${p.tsBy}` + (p.tsBy === 'ファイルの更新日時' ? '（★コピーや展開で更新日時が変わったファイルが混じっていると、取り違えることがあります）' : ''), p.tsBy === 'ファイルの更新日時' ? 'warn' : 'info'); });
+  if ((R.olderSnap || []).length) log(`　取り込み済みより古いので入れなかった最新値ファイル：${short(R.olderSnap.map(m => m.name), 6)}`, 'warn');
   DAILY_TYPE_KEYS.forEach(k => {
     const K = R.kinds[k]; if (!K || !K.dates.size) return;
     const ds = [...K.dates].sort(), t = reportTypeOf(k);
@@ -13668,6 +13701,7 @@ async function commitUpload() {
     state.rankMeta = state.rankMeta || {};
     state.rankMeta.lastSpotUpdate = tuneTodayStr();
     _setSpotMark(tuneTodayStr());  // 【v1.0359】端末マーカーにも当日を刻む（当日後退防止）
+    try { if (buf.bid) _ycSnapRemember('bid', buf.bid); if (buf.proRate) _ycSnapRemember('proRate', buf.proRate); } catch (e) {}   /* 【v1.1143】使った⑤⑥の取得日時を覚える（§531） */
     state.rankMeta.lastSpotUpdateTs = Date.now();  // 【v301】このサイクルの起点。以後の対応(adActionTs等)はこれより新しい＝当サイクル対応済み→全体のみ。
     _spotStaleAckedDate = '';  // 更新したので「未更新のまま続ける」確認は当日分をリセット
     // 【v191】最新値を更新＝新しい確認サイクルの開始。前サイクルのレビュー済み(adReviewed/proReviewed)を
@@ -28704,6 +28738,7 @@ function _assignRankMetaKeepSpot(newMeta) {
   if (mark)                cands.push([String(mark), prev.lastSpotUpdateTs || nm.lastSpotUpdateTs || null]);
   let keepDate = null, keepTs = null;
   cands.forEach(([d, ts]) => { if (keepDate === null || d > keepDate) { keepDate = d; keepTs = ts; } });
+  { const _sn = _ycSnapMerge(prev.snapTs, nm.snapTs); if (Object.keys(_sn).length) nm.snapTs = _sn; }   /* 【v1.1143】⑤⑥の取得日時も、新しいほうを残す（§531） */
   state.rankMeta = nm;
   if (keepDate) { nm.lastSpotUpdate = keepDate; nm.lastSpotUpdateTs = keepTs; _setSpotMark(keepDate); }
 }
