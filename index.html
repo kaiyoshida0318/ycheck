@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1147 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1148 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1801,9 +1801,8 @@ thead th.col-bid, thead th.col-pro, thead th.col-bidonly { text-align: center; l
    セルごとに地の色（列の色・直近30日の色 等、!important のものもある）が違うので background では上書きせず、
    中身の下・地の上に描かれる inset の box-shadow（大きく広げて塗りつぶす）で薄いグレーを重ねる＝どの地の色の上でも同じように少し暗くなる。
    月別データ（#mi-wrap）と商品モーダルは今までどおり何も出さない（下の個別の指定がそのまま効く）。 */
-tbody tr:hover td {
-  box-shadow: inset 0 0 0 9999px var(--row-hover-tint);
-}
+/* 【v1.1148】↑の「行全体にうっすらグレー」もやめた（暗くなって見づらい・本人指定。§536）。どの表も、行にカーソルを当てても色は変わらない。
+   前は tbody tr:hover td { box-shadow: inset 0 0 0 9999px var(--row-hover-tint); } */
 
 /* ============================================================
    【v1.0798】商品-日月別データ：サムネ帯＋選択中の商品
@@ -3129,9 +3128,7 @@ tr.row-parent .name-cell {
 tr.row-child td {
   background-color: #f7f9fe;
 }
-tr.row-child:hover td {
-  background-color: #e9eff9;
-}
+/* 【v1.1148】子の行も、カーソルを当てたときに色を変えない（§536）。前は tr.row-child:hover td { background-color: #e9eff9; } */
 /* 子行であっても、色分け列(col-sales/col-ad/col-bid)は各列の色を維持する。
    詳細度: tr.row-child td (12) > td.col-sales (11) のため、ここで明示的に再指定が必要。 */
 tr.row-child td.col-sales,
@@ -5011,7 +5008,7 @@ tr.np-flash > td { animation: npFlash 2.2s ease; }
 /* 【v1.0588】両表示: セット行（合計）と、その下にぶら下がる内訳行 */
 tr.row-setparent > td { border-top: 2px solid #b9c2cf; font-weight: 600; }      /* セットの切れ目をはっきり */
 tr.row-setmember > td { background-color: #f7f9fe; font-size: 0.94em; }          /* 内訳はひとまわり控えめに */
-tr.row-setmember:hover > td { background-color: #e9eff9; }
+/* 【v1.1148】内訳行も、カーソルを当てたときに色を変えない（§536）。前は tr.row-setmember:hover > td { background-color: #e9eff9; } */
 /* 内訳行の行頭マーカー。コードセルの中身は flex なので、span を混ぜず ::before で外から重ねる */
 tr.row-setmember .code-cell { position: relative; padding-left: 18px; }
 tr.row-setmember .code-cell::before { content: '└'; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-weight: 700; }
@@ -5367,7 +5364,7 @@ tr.zd-seo-row.zd-closed .zd-cnote{display:inline}
 .yd-tbl th,.yd-tbl td{border:1px solid #e5e7eb;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .yd-tbl th{background:#f8fafc;font-size:10px;color:var(--text3);font-weight:700;text-align:center;padding:3px 4px}
 .yd-tbl tbody tr{cursor:pointer}
-.yd-tbl tbody tr:hover td{background:#f8fafc}
+/* 【v1.1148】カーソルを当てた行をグレーにしない（§536）。前は .yd-tbl tbody tr:hover td{background:#f8fafc} */
 .yd-tbl tr.yt-tile[style*="outline"]{outline-offset:-2px}
 .yd-tbl td.yd-rk{text-align:right;color:var(--text3);font-size:11px;padding:3px 4px}
 .yd-tbl td.yd-im{padding:2px;text-align:center;position:relative;overflow:visible}
@@ -5578,7 +5575,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .sp-tbl th { cursor:default; user-select:auto; z-index:5; line-height:1.3; }
 .sp-tbl th:hover { background-color:var(--surface2); }
 .sp-tbl td { white-space:normal; }
-.sp-tbl tbody tr:hover td { box-shadow:none; }
+/* 【v1.1148】消した（§536）：共通の行ホバー（グレー）を打ち消すための指定だったが、共通のほうをやめたので要らない。残すと、カーソルを当てた行だけ子の黄色い線（kb-fam-ctd）が消えてしまう。前は .sp-tbl tbody tr:hover td { box-shadow:none; } */
 /* 【v1.1119】表の幅は画面に合わせる（ADcheck v1.1708。上の「ADcheck からそのまま」の .sp-v{width:1500px} をここで打ち消す）。中身1〜4 が残りの幅を分ける。
    ★セットの見方は、決まった幅の列が約 1030px あるので、1380px より狭い画面では横スクロールにする（中身の列がつぶれないように） */
 .sp-v { width:100% !important; min-width:1060px; }
@@ -6049,7 +6046,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1147</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1148</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
