@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1148 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1149 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -37,6 +37,7 @@
   --red: #dc2626;
   --blue: #2563eb;
   --row-hover-border: #1e4fbf;              /* 【v152】行ホバー枠専用色（明度を落として紺色寄りに）※v1.1062 から未使用 */
+  --row-hover-line: #60a5fa; --row-hover-w: 1.5px;   /* 【v1.1149】行にカーソルを当てたときの外枠（見本の B＝青・1.5px。本人指定・§537）。色・太さを変えるときはここだけ */
   --row-hover-tint: rgba(15, 23, 42, 0.055); /* 【v1.1062】行ホバーのうっすらグレー（§448） */
   --font-scale: 1;
 }
@@ -1786,7 +1787,7 @@ th.nosort:hover { background-color: #e8eaed; }
    ここで ↕ を出していた旧定義は撤去（未ソートの列にマークを出さない方針）。 */
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* 【v1.0338/1.0339】全ての表の数値セルを少しだけ大きく（元0.85rem→0.90rem＝元と前回0.95remの中間）。ヘッダ(th)は据え置き。 */
-#mi-wrap tbody tr:hover td { box-shadow: none; }  /* 【v1.0369】月別データはホバー枠を出さない */
+/* 【v1.1149】商品-日月別データにも外枠を出す（「全ての表」・本人指定。§537）。前は #mi-wrap tbody tr:hover td { box-shadow: none; }（v1.0369 月別データはホバー枠を出さない） */
 td.num { font-size: calc(0.90rem - 1px); font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }  /* 【v1.0366】全ての表の数値をDM Mono(等幅)に／【v1.0959】数字だけ1px小さく（本人指定：横幅の節約。文字の列はそのまま） */
 /* 【v250】入札価格/PRオプ料率の2行ヘッダーは中央揃えできれいに（データセルは右揃えのまま） */
 thead th.col-bid, thead th.col-pro, thead th.col-bidonly { text-align: center; line-height: 1.4; }
@@ -1803,6 +1804,23 @@ thead th.col-bid, thead th.col-pro, thead th.col-bidonly { text-align: center; l
    月別データ（#mi-wrap）と商品モーダルは今までどおり何も出さない（下の個別の指定がそのまま効く）。 */
 /* 【v1.1148】↑の「行全体にうっすらグレー」もやめた（暗くなって見づらい・本人指定。§536）。どの表も、行にカーソルを当てても色は変わらない。
    前は tbody tr:hover td { box-shadow: inset 0 0 0 9999px var(--row-hover-tint); } */
+/* 【v1.1149】行にカーソルを当てたら、行の外枠だけにうっすら色（見本の B＝青 #60a5fa・1.5px。本人指定・§537）。マスの地の色は変えない。
+   マスごとの内側の影で描く：どのマスも上と下の線、左はしのマスは左の線、右はしのマスは右の線。
+   ★出さない所：トップ15 の帯の行（tr.zd-seo-row。カードが並ぶ大きい行）、商品の小窓の表（#productEditModal。v1.0942 の本人指定のまま）。
+   ★マスが自分の影を持っていて、そちらの指定のほうが強いとき（年度別の比べる枠・料率を変えた日の枠 など）は、そのマスだけ今までの影のまま。 */
+tbody tr:hover > td {
+  box-shadow: inset 0 var(--row-hover-w) 0 var(--row-hover-line), inset 0 calc(var(--row-hover-w) * -1) 0 var(--row-hover-line);
+}
+tbody tr:hover > td:first-child {
+  box-shadow: inset 0 var(--row-hover-w) 0 var(--row-hover-line), inset 0 calc(var(--row-hover-w) * -1) 0 var(--row-hover-line), inset var(--row-hover-w) 0 0 var(--row-hover-line);
+}
+tbody tr:hover > td:last-child {
+  box-shadow: inset 0 var(--row-hover-w) 0 var(--row-hover-line), inset 0 calc(var(--row-hover-w) * -1) 0 var(--row-hover-line), inset calc(var(--row-hover-w) * -1) 0 0 var(--row-hover-line);
+}
+tbody tr:hover > td:first-child:last-child {
+  box-shadow: inset 0 0 0 var(--row-hover-w) var(--row-hover-line);
+}
+tbody tr.zd-seo-row:hover > td, tbody tr.zd-seo-row:hover > td:first-child:last-child { box-shadow: none; }
 
 /* ============================================================
    【v1.0798】商品-日月別データ：サムネ帯＋選択中の商品
@@ -5676,6 +5694,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .sp-v .kb-fam-sum { white-space:normal; line-height:1.35; }   /* 個別-価格入力は商品名の列がせまいので、折り返す */
 /* 子の行：商品コード・商品名のマスを少し下げて、左に黄色の線。親子の間の線はうすく（別のセットとの間は今までの線のまま） */
 .sp-tbl td.kb-fam-ctd { padding-left:16px !important; box-shadow:inset 3px 0 0 #fde047; background-color:#fffef5; }
+.sp-tbl tbody tr:hover > td.kb-fam-ctd { box-shadow:inset 3px 0 0 #fde047, inset 0 var(--row-hover-w) 0 var(--row-hover-line), inset 0 calc(var(--row-hover-w) * -1) 0 var(--row-hover-line); }   /* 【v1.1149】子の黄色い線を残したまま、行の外枠も出す */
 .sp-v tr.sp-hd.kb-fam-in > td { border-top:1px dashed #cbd5e1 !important; }
 .pf-tbl tr.kb-fam-in > td { border-top:1px dashed #cbd5e1; }
 /* ==================== 【v1.1121】基礎情報インポート：オプションデータ＋商品データ（§507） ==================== */
@@ -6046,7 +6065,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1148</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1149</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
