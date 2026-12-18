@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1145 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1147 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -6049,7 +6049,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1145</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1147</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -7256,7 +7256,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
               <span class="gh-reflect-fallback" style="display:none;">reflect-guide.png が読み込めませんでした</span>
             </span>
           </span>
-          <button class="btn sm" id="btnUpdateAllAdTune" style="border-color:var(--green);color:var(--green);font-weight:600;" title="今この一覧に表示されている全商品（絞り込み後）を「対応済み」にして一覧（全体を含む）から消す。次に「最新値を更新」すると再表示。空欄・更新日時のみの対応内容には本日の更新日時を記入、メモがある行はそのまま維持。">✅ 対応内容を全更新</button>
+          <button class="btn sm" id="btnUpdateAllAdTune" style="border-color:var(--green);color:var(--green);font-weight:600;" title="今この一覧に表示されている全商品（絞り込み後）を「対応済み」にして「修正あり・推移確認・未確認」から消す（「全体」には残る）。次に「最新値を更新」すると再表示。空欄・更新日時のみの対応内容には本日の更新日時を記入、メモがある行はそのまま維持。">✅ 対応内容を全更新</button>
           <!-- 右のかたまり：時期｜ROAS列 -->
           <span class="tb-right" style="margin-left:auto">
             <span class="tune-period-seg tb-grp" role="group" aria-label="時期">
@@ -7381,7 +7381,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
               <span class="gh-reflect-fallback" style="display:none;">reflect-guide.png が読み込めませんでした</span>
             </span>
           </span>
-          <button class="btn sm" id="btnUpdateAllProTune" style="border-color:var(--green);color:var(--green);font-weight:600;" title="今この一覧に表示されている全商品（絞り込み後）を「対応済み」にして一覧（全体を含む）から消す。次に「最新値を更新」すると再表示。空欄・更新日時のみの対応内容には本日の更新日時を記入、メモがある行はそのまま維持。">✅ 対応内容を全更新</button>
+          <button class="btn sm" id="btnUpdateAllProTune" style="border-color:var(--green);color:var(--green);font-weight:600;" title="今この一覧に表示されている全商品（絞り込み後）を「対応済み」にして「修正あり・推移確認・未確認」から消す（「全体」には残る）。次に「最新値を更新」すると再表示。空欄・更新日時のみの対応内容には本日の更新日時を記入、メモがある行はそのまま維持。">✅ 対応内容を全更新</button>
           <!-- 右のかたまり：時期｜ROAS列 -->
           <span class="tb-right" style="margin-left:auto">
             <span class="tune-period-seg tb-grp" role="group" aria-label="時期">
@@ -19707,6 +19707,35 @@ function _zdToggleMonth(ym){
     const b=tr.querySelector('.zd-tg'); if (b) b.title=(c?'この月の商品を開く':'この月の商品を閉じる'); });
 }
 window._zdToggleMonth=_zdToggleMonth;
+// 【v1.1146】ROAS影響度の帯のカード：商品（親子は代表コードに合算）ごとの、その月の純利益（§534）
+//   月全体＝粗利-マーケデータと同じ計算（_pfVals の net＝粗利 − アイテムマッチ − PR費）を、家族（代表コード）で合計。
+//   月途中（1〜N日）＝1〜N日の売上から同じ率で粗利を出し、アイテムマッチ（1〜N日）と、PR費（その月の PR費 × 1〜N日の売上 ÷ 月の売上）を引く。
+//   返り値：{ ym:{ rep:{ net, ok（出せた商品の数）, ng（売上があるのに原価か送料が無くて出せない商品の数） } } }。原価が読めていないときは { __no:'key'|'loading'|'err' }
+//   renderGraphData のたびに作り直す（_zdNetCache を null に）。
+var _zdNetCache = null, _zdNetCutN = 0;
+function _zdNetFamByMonth() {
+  if (!_zk.data) { try { _zkAuto(); } catch (e) {} return { __no: (_zk.needKey ? 'key' : (_zk.loading ? 'loading' : 'err')) }; }   /* 原価をまだ読んでいなければ読みに行く（読めたら _zkAfter が描き直す） */
+  if (_zdNetCache) return _zdNetCache;
+  var out = {}, N = _zdNetCutN, M = {}, C = null;
+  try { M = _pfAggAll() || {}; if (N) C = _amAggCut(N); } catch (e) {}
+  var SRC = C || M;
+  Object.keys(SRC).forEach(function (ym) {
+    var A = SRC[ym], MA = M[ym] || {}, PRm = { tot: null, by: {} }, Q = { q: {} };
+    try { PRm = _pfPrAlloc(ym, MA); if (!N) Q = _pfQtyMap(ym); } catch (e) {}
+    var mm = out[ym] = {};
+    Object.keys(A).forEach(function (c) {
+      var a = A[c], rev = +a.rev || 0, im = +a.adCost || 0; if (!(rev > 0) && !(im > 0)) return;
+      var rep = ((state.productMeta[c] || {}).repCode || '').trim() || c, o = mm[rep] || (mm[rep] = { net: 0, ok: 0, ng: 0 });
+      if (!(rev > 0)) { o.net -= im; return; }   /* 売上 0 で広告費だけ */
+      var v; try { v = N ? _pfVals(c, a, { tot: null, by: {} }, { q: {} }) : _pfVals(c, a, PRm, Q); } catch (e) { v = { none: true }; }
+      if (v.none || v.gp == null) { o.ng++; return; }
+      if (!N) o.net += (v.net != null ? v.net : v.gp - im);
+      else { var mr = MA[c] ? (+MA[c].rev || 0) : 0, prm = (PRm.tot == null) ? 0 : (PRm.by[c] || 0); o.net += v.gp - im - (mr > 0 ? prm * Math.min(1, rev / mr) : 0); }
+      o.ok++;
+    });
+  });
+  _zdNetCache = out; return out;
+}
 function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
   // 【v1.1048】def＝ZD_TOP_DEFS の1つ（広告売上／広告実績額／広告ROAS）。省略＝SEO売上（今までどおり）
   const _d=def||{ title:'SEO売上トップ15商品', empty:'SEO売上のある商品', color:'#1565C0' };
@@ -19791,11 +19820,22 @@ function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
         const cell=function(lbl,txt,S,sz,ttl){ return '<div class="zdg-c" title="'+ttl+'" style="background:'+S.bg+'">'
             +'<div class="zdg-l">'+lbl+'</div>'
             +'<div class="zdg-v'+(sz>=13?' big':'')+'" style="font-weight:'+S.w+';color:'+S.col+(S.op?';opacity:'+S.op:'')+'">'+txt+'</div></div>'; };
+        /* 【v1.1146】純利益（§534） */
+        let _ntTxt='—', _ntS=_Z, _ntTip='純利益';
+        { let NF=null; try{ NF=_zdNetFamByMonth(); }catch(e){ NF={__no:'err'}; }
+          if(NF.__no){ _ntTip='純利益：'+(NF.__no==='key'?'在庫金額計算くんのキーが入っていないので出せません（個別-価格入力の 🔑 から入れられます）':(NF.__no==='loading'?'原価を読んでいます…':'原価が読めていないので出せません（個別-価格入力を開いて確かめてください）')); if(NF.__no==='loading') _ntTxt='…'; }
+          else { const nf=(NF[ym]||{})[x.code];
+            if(!nf || (!nf.ok && !nf.ng)){ _ntTip='純利益：この月の売上がありません'; }
+            else if(nf.ng>0){ _ntTxt=nf.ok?'△':'—'; _ntS={bg:'#fff',col:'#b45309',w:700}; _ntTip='純利益：原価か送料が入っていない商品が '+nf.ng+'つ あるので出せません（個別-価格入力で入れると出ます）'+(nf.ok?'。入っている '+nf.ok+'つ ぶんだけだと '+(nf.net<0?'−':'')+fY(Math.abs(nf.net)):''); }
+            else { const nv=Math.round(nf.net); _ntTxt=(nv<0?'−':'')+yk(Math.abs(nv));
+              _ntS=nv<0?{bg:'#fbe2e2',col:'#991b1b',w:800}:(nv>0?{bg:'#fff',col:'#0b6e50',w:700}:_Z);
+              _ntTip='純利益＝粗利 − 広告費 − PR費（粗利-マーケデータと同じ計算'+(nf.ok>1?'。親子 '+nf.ok+'商品の合計':'')+'）：'+(nv<0?'−':'')+'¥'+Math.abs(nv).toLocaleString('ja-JP')+(dt.rev1>0?'（売上の '+(nf.net/dt.rev1*100).toFixed(1)+'%）':'')+(_zdNetCutN?'。月途中（1〜'+_zdNetCutN+'日）ぶん。PR費は月の PR費を売上の割合で分けた数字':''); } } }
         _impGrid='<div class="zdg">'
           +cell('売上÷費用', (dt.cost1>0?_numTxt:'費用0'), _roS, 13, (dt.cost1>0?'PR広告売上ROAS＝総売上 ÷（広告費＋PR費(7%超・推定)）。地の色＝良し悪し（緑'+PR_SALES_ROAS_TH.g+'%以上・黄'+PR_SALES_ROAS_TH.y+'%以上・橙'+PR_SALES_ROAS_TH.o+'%以上・赤それ未満）':'PR広告売上ROAS：費用なし（広告もPRも0円・売上だけ）'))
           +cell('店ROAS±', ptTxt, _ptS, 13, '今月、この商品が店のPR広告売上ROASを何pt動かしたか（＋押し上げ／−押し下げ）。濃さ＝この帯の中での大きさ（いちばん大きい商品の半分以上＝濃い・2割以上＝中・それ未満＝薄い）')
-          +cell('広告売上', yk(dt.adRev1), _slS(dt.adRev1,'#C2410C'), 11, '広告売上（広告経由の売上）。SEO売上より大きければ濃く')   // 【v1.1098】広告売上を左・SEO売上を右（§484）
-          +cell('SEO売上', yk(dt.seo1), _slS(dt.seo1,'#2E7D32'), 11, 'SEO売上（広告を通らない売上＝総売上−広告売上）。広告売上より大きければ濃く')
+          /* 【v1.1146】広告売上・SEO売上の2マス → 左「売上」（総売上）・右「純利益」（粗利-マーケデータと同じ計算。本人指定・§534） */
+          +cell('売上', yk(dt.rev1), (Math.round(dt.rev1||0)>0?{bg:'#fff',col:'#0f172a',w:700}:_Z), 11, '売上（総売上）。うち 広告売上 '+fY(dt.adRev1)+'／SEO売上 '+fY(dt.seo1)+'（SEO売上＝総売上−広告売上。広告売上のほうが大きいときは 0）')
+          +cell('純利益', _ntTxt, _ntS, 11, _ntTip)
           +cell('広告費', yk(dt.ad1), _amS(dt.ad1,'#A32D2D'), 11, '広告費（広告実績額）')   // 【v1.1097】§483
           +cell('<span class="zdg-lw">広告費割合</span><span class="zdg-ln">広告費%</span>', _adSh, _shS(_adP,dt.ad1,_AD), 11, '広告費割合：店全体の広告費（広告実績額 '+fY(_impTot.ad||0)+'）のうち、この商品が使った割合。濃さ＝10%以上・5%以上・2%以上')
           +cell('PR費', yk(dt.over1||0), _amS(dt.over1,'#0F766E'), 11, 'PR費：PR実績額のうち、料率7%を超えた分（推定）')   // 【v1.1102】§488
@@ -19805,6 +19845,7 @@ function _zdSeoPanelHtml(seoByMonth, ym, colCount, parentSet, def){
         _tipX='\n店のPR広告売上ROAS（今月 '+fY(_impTot.r1)+'%）への作用：'+ptTxt+'（この商品が無かったら店のROASが'+ptTxt.replace(/^[+−]/,'')+(x.seo>0?'低かった':'高かった')+'）'
           +'\nPR広告売上ROAS：'+r1+'（前月 '+(dt.hasPrev?r0:'なし')+'）'
           +'\n総売上：'+fY(dt.rev1)+'（前月 '+(dt.hasPrev?fY(dt.rev0):'なし')+'）＝SEO売上 '+fY(dt.seo1)+' ＋ 広告売上 '+fY(dt.adRev1)
+          +'\n'+_ntTip
           +'\n広告費（広告実績額）：'+fY(dt.ad1)+'（店全体の '+_adSh+'）／PR実績額(7%超・推定)：'+fY(dt.over1)+'（店全体の '+_prSh+'）'
           +'\n広告実績額＋PR実績額(7%超・推定)：'+fY(dt.cost1)+'（前月 '+(dt.hasPrev?fY(dt.cost0):'なし')+'）';
       }
@@ -20628,6 +20669,7 @@ function renderGraphData() {
   const _cutN = _zdLatestCut();
   if (!(_cutN > 0)) _zdDayCutMode = 'full';   // 最新日が月末になったら月全体に戻す
   const _cutOn = _zdPaintToolbar(_cutN, _dayMode);
+  _zdNetCache = null; _zdNetCutN = _cutOn ? _cutN : 0;   /* 【v1.1146】帯のカードの純利益は、描くたびに作り直す（§534） */
   /* 【v1.1130】年度別：自分の表を描いて終わり（月別のときだけ。日別・新商品では使わない）。ツールバーの、年度別では使わない切り替えは CSS（#view-graphdata.zd-fy）で隠す */
   { const _fy = (_zdMode === 'fy' && !_dayMode && !_cohort); const _vw = document.getElementById('view-graphdata'); if (_vw) _vw.classList.toggle('zd-fy', _fy); if (_fy) { _zdRenderFy(wrap); return; } }
   const _seoOn = _zdSeoShow && !_dayMode && !_cohort;   // SEO売上トップ15は月別のときだけ
@@ -21556,9 +21598,13 @@ function resetTuneMembers() { tuneFrozenMembers = null; tuneFrozenKind = null; _
 //     最初は「全体＝各グループを含む」を守って修正ありの商品は残していたが、調整-PRオプの合算では
 //     セットの子（PR◯-子-7％固定・SEO上位でない＝修正あり）が残るせいでセット行ごと消えなかった。
 //     修正ありの商品は「修正あり」ボタンの方には出続ける（当日対応した代表は当日だけ外れる＝従来どおり）。
+// 【v1.1147】★やめた（本人指定・§535）：「全体は確認済みかどうかに関係なく全商品出るようにして」。
+//   「全体」＝この調整タブの対象商品すべて（撤退は除く。調整-入札価格は入札なしも除く）。確認済み（全更新処理）でも外さない。
+//   全更新処理で消えるのは「修正あり・推移確認・未確認」からだけ（getTuneGroup が見ている。今までどおり）。
+//   ★v1.0883 の動き（確認済みを全体からも外す）に戻すときは、下の return true を元の1行に戻す：
+//     const m = (state.productMeta || {})[code] || {}; return !((kind === 'ad') ? m.adReviewed : m.proReviewed);
 function _tuneShowInAll(code, kind) {
-  const m = (state.productMeta || {})[code] || {};
-  return !((kind === 'ad') ? m.adReviewed : m.proReviewed);
+  return true;
 }
 // 【v1.0883】いま表に出している商品（表ごと）。全更新処理はこれを対象にする（合算のセット行はメンバー全員）。
 const _tuneShownByTable = {};
@@ -27777,8 +27823,8 @@ function buildTuneCondHtml(kind) {
   const ngName   = isAd ? '入札×' : 'PRオプ×';
   const upName   = isAd ? '広告' : 'SEO';
   const allText  = isAd
-    ? 'この調整タブの対象商品<b>すべて</b>（入札○・×の全商品。入札なしは除外）。<small>※「対応内容-全更新処理」で確認済みにした商品は外れ、「最新値を更新」で再表示されます。</small>'
-    : 'この調整タブの対象商品<b>すべて</b>（PRオプ○・×の全商品）。<small>※「対応内容-全更新処理」で確認済みにした商品は外れ、「最新値を更新」で再表示されます。</small>';
+    ? 'この調整タブの対象商品<b>すべて</b>（入札○・×の全商品。入札なしは除外）。<small>※確認済み（対応内容-全更新処理）かどうかに関係なく、全部出ます。全更新処理で消えるのは「修正あり・推移確認・未確認」からだけです。</small>'
+    : 'この調整タブの対象商品<b>すべて</b>（PRオプ○・×の全商品）。<small>※確認済み（対応内容-全更新処理）かどうかに関係なく、全部出ます。全更新処理で消えるのは「修正あり・推移確認・未確認」からだけです。</small>';
   const sortFoot = isAd
     ? '表の実績額・広告ROASは当月を除いた完了3ヶ月、最新完了月で降順。'
     : '表のSEO売上は当月を除いた完了3ヶ月、最新完了月で降順。';
@@ -28169,7 +28215,7 @@ function bulkMarkTuneDone(kind /* 'ad' | 'pro' */) {
   const msg = `${label}：今ここに表示されている【${codes.length}件】をすべて「対応済み」にします。\n\n`
     + `・空欄／更新日時のみ … ${stampCount}件 → 本日を確認日に（対応内容の文章は空のまま）\n`
     + `・メモが入っている行 … ${keepCount}件 → 対応内容はそのまま維持\n\n`
-    + `いずれも本日対応済みとなり、この一覧（全体・修正あり・推移確認・未確認）からは消えます（次に「最新値を更新」すると再表示）。\n実行してよろしいですか？`;
+    + `いずれも本日対応済みとなり、「修正あり・推移確認・未確認」からは消えます（次に「最新値を更新」すると再表示）。「全体」には残ります。\n実行してよろしいですか？`;
   if (!confirm(msg)) return;
   const now = new Date();
   const yy = String(now.getFullYear()).slice(-2);
@@ -36144,7 +36190,7 @@ function _zkAfter() {
   if (v === 'sku-price') { _spRerenderKeep(); }
   else if (v === 'sku-gp') { var gb = document.getElementById('gpBox'), gy = gb ? gb.scrollTop : 0; renderSkuGp(); var gb2 = document.getElementById('gpBox'); if (gb2) gb2.scrollTop = gy; }
   else if (v === 'sku-profit' || v === 'sku-profit-basic') { var pb = document.getElementById('pfBox'), py = pb ? pb.scrollTop : 0; renderSkuProfit(); var pb2 = document.getElementById('pfBox'); if (pb2) pb2.scrollTop = py; }
-  else if (v === 'graphdata') { try { if (_zdMode === 'fy' && _zdGrain === 'month') renderGraphData(); } catch (e) {} }
+  else if (v === 'graphdata') { try { if ((_zdMode === 'fy' && _zdGrain === 'month') || ZD_TOP_ONE_OF.some(function (k) { return _zdTopShow[k]; })) renderGraphData(); } catch (e) {} }   /* 【v1.1146】ROAS影響度の帯（純利益を出す）も、原価が読めたら描き直す */
   else if (v === 'allmonth') { try { var aw = document.getElementById('amTableWrap'), ay = aw ? aw.scrollTop : 0; renderAllMonth(); if (aw) aw.scrollTop = ay; } catch (e) {} }   /* 【v1.1140】新しい 全-月別データ も、原価が読めたら描き直す */   /* 【v1.1130】全-月別データの年度別も、原価が読めたら描き直す */
 }
 function _scWhen(t) { var d = new Date(t); if (isNaN(d)) return ''; var z = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
