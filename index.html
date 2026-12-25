@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1152 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1155 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -6043,6 +6043,10 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .rc-q button i { display:block; font-style:normal; font-size:10px; font-weight:500; color:#94a3b8; }
 .rc-cur { margin-top:9px; padding-top:8px; border-top:1px solid #eef0f3; font-size:11.5px; color:#475569; line-height:1.6; }
 .rc-done { display:block; margin-top:6px; width:100%; padding:7px; border:0; border-radius:7px; background:#0f766e; color:#fff; font-weight:700; font-size:12.5px; cursor:pointer; }
+/* 【v1.1154】調整-基本の「通常」ボタン（独立・選ぶと黒。調整-入札価格の「表示」の黒いボタンと同じ色）（§542） */
+.basic-normal-seg { margin-right: -8px; }   /* 【v1.1155】通常と合算の間を近づけた（本人指定・§543）。前は margin-right:10px */
+.basic-normal-seg .segf-btn { padding: 5px 13px; }
+.basic-normal-seg .segf-btn.on { background: #475569; color: #fff; }
 </style>
 </head>
 <body>
@@ -6094,7 +6098,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1152</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1155</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -6456,6 +6460,8 @@ img.yf-link:hover{outline:2px solid #0f766e}
                個別＝従来どおり親子を別々の行で表示
                合算＝同じ代表コード(repCode)の親子を1行にまとめ、金額を合計してから指標を計算し直す
                      （親が広告費を出して子が売れる構成では、個別の広告売上ROASが実態とズレるため） -->
+          <!-- 【v1.1154】通常＝親子商品ではない商品だけ（調整-基本だけ）。合算・個別・両表示（親子のまとめ方）とは別のものなので、くっつけずに独立した黒いボタンにした（調整-入札価格の「表示」と同じ見た目。本人指定・§542） -->
+          <span class="seg-filter tune-only basic-normal-seg"><button type="button" class="segf-btn js-rep-normal" title="通常＝親子商品ではない商品（送り込みが無い商品）だけを出す&#10;もう一度押すと解除&#10;※合算・個別・両表示（親子のまとめ方）とは別の切り替えです">通常</button></span>
           <span class="seg-filter js-rowmode-bar" id="basicRollupBar" role="group" aria-label="個別/合算"
             title="合算＝同じ代表コードの親子を1セットにまとめ、合計してから広告売上ROAS等を計算し直す&#10;個別＝送り込み元と送り込み先を別々の行で表示（従来）&#10;両表示＝合算の行の下に、その内訳（親子1件ずつ）をぶら下げて表示"><!-- 【v1.0805】全表示ボタンは商品-基本データからは撤去（この画面では状態チップ側で解除できるため）。
                  調整-入札価格／調整-PRオプ／商品-広告データ／商品-PRデータ の4画面には残してある。
@@ -17242,8 +17248,20 @@ function basicShowAll() {
   if (typeof renderAll === 'function') renderAll();
 }
 window.basicShowAll = basicShowAll;
+// 【v1.1154】「通常」ボタン（調整-基本）のクリック
+document.addEventListener('click', (e) => { const b = e.target && e.target.closest && e.target.closest('.js-rep-normal'); if (b) _basicToggleNormal(); });
 
+// 【v1.1153】調整-基本の「通常」（親子商品ではない商品だけ）。中身は今までの送り込みの軸（state.repFilter === '!'）をそのまま使う（§541）
+function _basicNormalOn() { return state.repFilter === '!' && state.currentView === 'basic' && document.body.classList.contains('basic-tune'); }
+function _basicToggleNormal() {
+  state.repFilter = (state.repFilter === '!') ? null : '!';
+  if (typeof clearEditPins === 'function') clearEditPins();
+  try { updateRepFilterUI(); } catch (e) {} try { updateFilterBanners(); } catch (e) {}
+  _syncBasicRollupUI(); renderAll();
+}
 function _syncBasicRollupUI() {
+  // 【v1.1154】「通常」ボタンの色（選んでいる間は黒）。合算・個別・両表示の色は、今までどおり（独立）
+  { const _nb = document.querySelector('.js-rep-normal'); if (_nb) _nb.classList.toggle('on', _basicNormalOn()); }
   // 【v1.0650】バーは3つ（商品-基本データ／商品-広告データ／商品-PRデータ）。.js-rowmode-bar を全部そろえる
   document.querySelectorAll('.js-rowmode-bar').forEach(bar => bar.querySelectorAll('.segf-btn').forEach(b => {
     // 【v1.0792】★data-rollup を持たないボタン（全表示）は「モード」ではないので .on を触らない
@@ -28574,7 +28592,7 @@ _wireAdFilter('basicAdFilterBar',   (v) => { basicAdFilter = v; },   renderBasic
     if (!btn || !_rb.contains(btn)) return;
     // 【v1.0792】data-rollup が無いボタン（全表示）はモード切替ではない
     if (!btn.hasAttribute('data-rollup')) { if (btn.classList.contains('js-showall')) basicShowAll(); return; }
-    setBasicRowMode(btn.getAttribute('data-rollup'));
+    setBasicRowMode(btn.getAttribute('data-rollup'));   // 【v1.1154】「通常」とは独立（通常を選んだままでも、まとめ方はそのまま切り替わる）
   }));
 }
 _wireAdFilter('monthlyAdFilterBar', (v) => { monthlyAdFilter = v; }, renderMonthly);
@@ -33514,6 +33532,7 @@ applyHeaderCollapse();
 
 // ==================== 【v125/v126】代表コード絞り込み ====================
 function updateRepFilterUI() {
+  try { _syncBasicRollupUI(); } catch (e) {}   // 【v1.1153】「通常」ボタンの色を、絞り込みの今の状態に合わせる
   const banner = document.getElementById('repFilterBanner');
   const f = state.repFilter;
   // 【v1.0584】★「送り込みがある商品のみ表示中」のバナーは出さない。
