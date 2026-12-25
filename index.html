@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1155 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1156 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -6047,6 +6047,9 @@ img.yf-link:hover{outline:2px solid #0f766e}
 .basic-normal-seg { margin-right: -8px; }   /* 【v1.1155】通常と合算の間を近づけた（本人指定・§543）。前は margin-right:10px */
 .basic-normal-seg .segf-btn { padding: 5px 13px; }
 .basic-normal-seg .segf-btn.on { background: #475569; color: #fff; }
+/* 【v1.1156】通常を選んでいる間：合算・個別・両表示は、うすくして押せなくする（§544） */
+#basicRollupBar.is-off { opacity: .4; }
+#basicRollupBar.is-off .segf-btn { pointer-events: none; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -6098,7 +6101,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1155</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1156</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -17261,7 +17264,14 @@ function _basicToggleNormal() {
 }
 function _syncBasicRollupUI() {
   // 【v1.1154】「通常」ボタンの色（選んでいる間は黒）。合算・個別・両表示の色は、今までどおり（独立）
-  { const _nb = document.querySelector('.js-rep-normal'); if (_nb) _nb.classList.toggle('on', _basicNormalOn()); }
+  { const _nb = document.querySelector('.js-rep-normal'), _on = _basicNormalOn(); if (_nb) _nb.classList.toggle('on', _on);
+    // 【v1.1156】通常を選んでいる間は、合算・個別・両表示（親子のまとめ方）と、親子の緑・黄のボタンを押せなくする（親子商品が1つも出ていないので意味が無い。本人指定・§544）
+    const _rb = document.getElementById('basicRollupBar');
+    if (_rb) { _rb.classList.toggle('is-off', _on); if (_on) { if (!_rb.dataset.t0) _rb.dataset.t0 = _rb.getAttribute('title') || ''; _rb.setAttribute('title', '「通常」を選んでいる間は使えません（親子商品のまとめ方なので）。「通常」をもう一度押すと使えます'); } else if (_rb.dataset.t0 != null && _rb.dataset.t0 !== '') { _rb.setAttribute('title', _rb.dataset.t0); } }
+    if (_on) { const _pc = document.getElementById('basicSoiPcBar'); if (_pc) { _pc.classList.add('is-off'); _pc.setAttribute('title', '「通常」を選んでいる間は使えません（親子商品の絞り込みなので）。「通常」をもう一度押すと使えます'); }
+      document.querySelectorAll('.js-rowmode-bar').forEach(bar => bar.querySelectorAll('.segf-btn').forEach(b => { if (b.hasAttribute('data-rollup')) b.classList.toggle('on', b.getAttribute('data-rollup') === basicRowMode); }));
+      document.querySelectorAll('.soi-pc-seg').forEach(seg => { if (seg.id !== 'basicSoiPcBar') seg.classList.toggle('is-off', basicRowMode !== 'each'); });
+      return; } }
   // 【v1.0650】バーは3つ（商品-基本データ／商品-広告データ／商品-PRデータ）。.js-rowmode-bar を全部そろえる
   document.querySelectorAll('.js-rowmode-bar').forEach(bar => bar.querySelectorAll('.segf-btn').forEach(b => {
     // 【v1.0792】★data-rollup を持たないボタン（全表示）は「モード」ではないので .on を触らない
@@ -28592,7 +28602,8 @@ _wireAdFilter('basicAdFilterBar',   (v) => { basicAdFilter = v; },   renderBasic
     if (!btn || !_rb.contains(btn)) return;
     // 【v1.0792】data-rollup が無いボタン（全表示）はモード切替ではない
     if (!btn.hasAttribute('data-rollup')) { if (btn.classList.contains('js-showall')) basicShowAll(); return; }
-    setBasicRowMode(btn.getAttribute('data-rollup'));   // 【v1.1154】「通常」とは独立（通常を選んだままでも、まとめ方はそのまま切り替わる）
+    if (_rb.id === 'basicRollupBar' && _basicNormalOn()) return;   // 【v1.1156】通常を選んでいる間は押せない（§544）
+    setBasicRowMode(btn.getAttribute('data-rollup'));
   }));
 }
 _wireAdFilter('monthlyAdFilterBar', (v) => { monthlyAdFilter = v; }, renderMonthly);
