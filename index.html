@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1151 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1152 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -6094,7 +6094,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1151</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1152</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -9103,6 +9103,59 @@ function _dailyRecentOnly(daily, n) {
     return out;
   } catch (e) { return daily || { overall: {}, item: {}, ad: {}, pr: {} }; }
 }
+// ============================================================================
+// 【v1.1152】端末の控えを localStorage → IndexedDB へ（§540）
+//   GitHub Pages は、同じアカウントのページ（ADcheck・レビューチェック・ほかのツール）が localStorage の置き場（約5MB）を分け合う。
+//   Ycheck の控え（ycheck_data_v1_<ショップ>）が 4.5MB あって、ほかのツールが保存できなくなっていた（本人指摘）。
+//   → 大きい控えは IndexedDB（データベース名 ycheck_cache_v1・表 kv・キー＝今までと同じ ycheck_data_v1_<ショップ>）に置く。中身は今までと同じ JSON 文字列。
+//   → localStorage に残すのは小さい設定だけ（ショップ・未保存フラグ・列幅 など）。
+//   ・書く：saveToStorage() が IndexedDB に書く（書けたら、localStorage の旧い控えを消し、未保存フラグを立てる）。
+//   ・読む：起動のいちばん最初に IndexedDB から読んでから、今までの初期化（_ycBoot）を動かす。
+//          旧い控えが localStorage に残っている端末（この版にした直後）は、今までどおりそれを読み、そのあと IndexedDB に移して消す。
+//   ・IndexedDB が使えない（シークレットモードの一部など）ときは、今までどおり localStorage に書く。
+//   ★GitHub が正なのは変わらない。控えは「すぐ表示するため」と「GitHub に書き切れていない変更を守るため」のもの。
+// ============================================================================
+const YC_IDB_NAME = 'ycheck_cache_v1', YC_IDB_STORE = 'kv';
+let _ycIdbP = null, _ycIdbBad = false;
+function _ycIdbOk() { return !_ycIdbBad && typeof indexedDB !== 'undefined' && !!indexedDB; }
+function _ycIdbOpen() {
+  if (_ycIdbP) return _ycIdbP;
+  _ycIdbP = new Promise((res, rej) => {
+    try {
+      if (typeof indexedDB === 'undefined' || !indexedDB) return rej(new Error('no indexedDB'));
+      const rq = indexedDB.open(YC_IDB_NAME, 1);
+      rq.onupgradeneeded = () => { try { if (!rq.result.objectStoreNames.contains(YC_IDB_STORE)) rq.result.createObjectStore(YC_IDB_STORE); } catch (e) {} };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error || new Error('indexedDB open failed'));
+      rq.onblocked = () => rej(new Error('indexedDB blocked'));
+    } catch (e) { rej(e); }
+  });
+  _ycIdbP.catch(() => { _ycIdbBad = true; });
+  return _ycIdbP;
+}
+function _ycIdbReq(mode, fn) {
+  return _ycIdbOpen().then(db => new Promise((res, rej) => {
+    let out; const tx = db.transaction(YC_IDB_STORE, mode); const rq = fn(tx.objectStore(YC_IDB_STORE));
+    if (rq) rq.onsuccess = () => { out = rq.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error || new Error('indexedDB failed')); tx.onabort = () => rej(tx.error || new Error('indexedDB aborted'));
+  }));
+}
+function _ycIdbGet(k) { return _ycIdbReq('readonly', s => s.get(k)); }
+function _ycIdbPut(k, v) { return _ycIdbReq('readwrite', s => s.put(v, k)); }
+function _ycIdbDel(k) { return _ycIdbReq('readwrite', s => s.delete(k)); }
+/* 控えを IndexedDB に書く。書けたら localStorage の旧い控えを消す。flag＝書けたら未保存フラグを立てる */
+function _ycCachePut(jsonStr, flag) {
+  const k = STORAGE_KEY, fk = ghPendingFlagKey();
+  return _ycIdbPut(k, jsonStr).then(() => {
+    try { localStorage.removeItem(k); } catch (e) {}
+    if (flag) { try { localStorage.setItem(fk, '1'); } catch (e) {} }
+    return true;
+  }).catch(err => {
+    _ycIdbBad = true;   // 以後は localStorage に書く（今までの動き）
+    console.warn('[Ycheck] IndexedDB に控えを書けませんでした。以後は localStorage に書きます:', err && err.message);
+    return false;
+  });
+}
 function saveToStorage() {
   const data = {
     overall: state.overall, item: state.item, ad: state.ad, bid: state.bid,
@@ -9124,6 +9177,15 @@ function saveToStorage() {
   //     rank等を消す事故を防ぐ）。フラグ無し＝起動時はGitHubを正としてロード。
   //   ・【v245】一度容量オーバーを検知したら _lsSlimMode に切替え、以後は最初から rank を除いて保存
   //     （毎回フル保存を試みて失敗するコンソールエラーの連発を防止）。rankはrank.json/GitHubから復元。
+  // 【v1.1152】IndexedDB が使えるなら、控えはそちらへ（localStorage は使わない。§540）。未保存フラグは、書けたあとで立てる。
+  if (_ycIdbOk()) {
+    let _s = null; try { _s = JSON.stringify(data); } catch (e) { _s = null; }
+    if (_s != null) {
+      _ycCachePut(_s, true);
+      if (typeof scheduleGitHubSave === 'function') scheduleGitHubSave('データの保存（saveToStorage）');
+      return true;
+    }
+  }
   const slimData = { ...data, rank: {}, _rankOmitted: true };
   let fullOk = false, anyOk = false;
   if (!isLsSlimMode()) {
@@ -10370,7 +10432,9 @@ async function ghLoadFromGitHub(opts) {
       ['min',            { ..._base, rank: {}, item: [], ad: [], _rankOmitted: true, _itemOmitted: true }],
     ];
     let _wrote = null;
-    for (const [label, obj] of _variants) {
+    // 【v1.1152】IndexedDB が使えるなら、控えはそちらへ（容量の心配が無いので、縮めずに書く。§540）
+    if (_ycIdbOk()) { try { const s = JSON.stringify(_variants[0][1]); _ycCachePut(s, false); _wrote = { label: 'IndexedDB', kb: (s.length / 1024).toFixed(0) }; } catch (eI) {} }
+    if (!_wrote) for (const [label, obj] of _variants) {
       try {
         const s = JSON.stringify(obj);
         localStorage.setItem(STORAGE_KEY, s);
@@ -11446,7 +11510,11 @@ window.addEventListener('beforeunload', (e) => {
 });
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    // 【v1.1152】旧い控えが localStorage にあればそれ（この版にした直後）。無ければ、起動のときに IndexedDB から読んでおいた控え（window.__ycBootCache）（§540）
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { if (_ycIdbOk()) { const _legacy = raw; setTimeout(() => { try { _ycCachePut(_legacy, false); } catch (e) {} }, 0); } }   // 旧い控え → IndexedDB に移して、localStorage からは消す
+    else if (typeof window.__ycBootCache === 'string' && window.__ycBootCache) raw = window.__ycBootCache;
+    window.__ycBootCache = null;
     if (!raw) return false;
     const data = JSON.parse(raw);
     if (data.overall) state.overall = data.overall;
@@ -11810,6 +11878,7 @@ function migrateRetiredByMissingName() {
 }
 function clearStorage() {
   try { localStorage.removeItem(STORAGE_KEY); } catch (err) { console.error(err); }
+  try { if (_ycIdbOk()) _ycIdbDel(STORAGE_KEY).catch(() => {}); } catch (e) {}   // 【v1.1152】IndexedDB の控えも消す
 }
 
 // ==================== CSV reader ====================
@@ -35516,6 +35585,8 @@ function initShopSelector() {
 }
 
 // ==================== 初期化 ====================
+// 【v1.1152】初期化を関数（_ycBoot）にした。控えを IndexedDB から読んでから呼ぶ（下の「起動」。§540）。中身の順番は今までと同じ。
+function _ycBoot() {
 try {
   initShopSelector();  // ショップセレクタの構築は loadFromStorage より先
   initGitHubSettings();  // 【v95】GitHub連携設定UIの初期化
@@ -35788,6 +35859,28 @@ try {
 } catch (err) {
   console.error('Ycheck 初期化エラー:', err);
 }
+}
+// 【v1.1152】起動：控えを読んでから初期化する（§540）
+//   ① localStorage に旧い控えがある → 待たずにすぐ初期化（今までと同じ。読んだあと IndexedDB に移す）
+//   ② 無い → IndexedDB から読んで初期化。読めない・2.5秒たっても返らないときは、控え無しで初期化（GitHub から読む）。
+//      ★控えが読めなかったのに未保存フラグだけ残っていると、「未保存の変更がある」と思って GitHub から読まなくなる。そのときはフラグを下ろす。
+(function () {
+  let started = false;
+  const go = (v, why) => {
+    if (started) return; started = true;
+    window.__ycBootCache = (typeof v === 'string' && v) ? v : null; window.__ycBootWhy = why;
+    if (why !== 'legacy' && !window.__ycBootCache) { try { localStorage.removeItem(ghPendingFlagKey()); } catch (e) {} }
+    _ycBoot();
+  };
+  // ほかのショップの旧い控え（ycheck_data_v1_<別のショップ>）も、開いていなくても IndexedDB に移して localStorage から消す（同じキー名で入れるので、そのショップを開けば今までどおり読める）
+  const moveOthers = () => { try { if (!_ycIdbOk()) return; const cur = STORAGE_KEY, ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(STORAGE_KEY_BASE + '_') === 0 && k !== cur) ks.push(k); }
+    ks.forEach(k => { const v = localStorage.getItem(k); if (!v) return; _ycIdbPut(k, v).then(() => { try { localStorage.removeItem(k); } catch (e) {} }).catch(() => {}); }); } catch (e) {} };
+  setTimeout(moveOthers, 1500);
+  let legacy = null; try { legacy = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+  if (legacy || !_ycIdbOk()) { go(null, legacy ? 'legacy' : 'no-idb'); return; }
+  const t = setTimeout(() => go(null, 'timeout'), 2500);
+  _ycIdbGet(STORAGE_KEY).then(v => { clearTimeout(t); go(v, v ? 'idb' : 'empty'); }).catch(() => { clearTimeout(t); go(null, 'error'); });
+})();
 
 // 【v225】別タブ検知の警告バー。
 // 同じブラウザ内で同一ショップのYcheckを2つ以上のタブで開いたとき、保存競合(409)を防ぐため警告する。
