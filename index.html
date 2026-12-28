@@ -7,7 +7,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- 【v1.0523】タイトル表記が v1.0519 のまま止まっていたため、ソースの実体（v1.0520〜v1.0523の変更が入った状態）に合わせて修正 -->
-<title>Ycheck v1.1156 — Yahoo!ショッピング売上管理ダッシュボード</title>
+<title>Ycheck v1.1157 — Yahoo!ショッピング売上管理ダッシュボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -6101,7 +6101,7 @@ img.yf-link:hover{outline:2px solid #0f766e}
     </button>
     <div class="shop-menu" id="shopMenu"></div>
     <!-- 【v1.1001】バージョン表記をショップ選択のすぐ右へ（本人指定）。.logo-sub は保存データの savedByVer などが読むので class は変えない -->
-    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1156</div>
+    <div class="logo-sub" title="Ycheckのバージョン（改修ごとに+1）">v1.1157</div>
     <!-- 【v1.1012】日別データ欠けのボタンは右の「毎日の作業」のまとまりへ移した -->
   </div>
   <!-- 【v1.1012】★右側をADcheck v1.1514「ヘッダー（色付けと配置）仕様書」の形に作り変え（本人指定）。
@@ -12006,6 +12006,25 @@ function fileTypeFromName(name) {
   if (/(^|[^a-z])data\d/i.test(n)) return 'proRate';
   return null;
 }
+// 【v1.1157】拡張機能（Yahoo一括ダウンローダー）の決まった名前から、種類を決める（中身は見ない。§545）
+//   {店}-item-reach-YYYYMMDD / {店}-item_report-YYYYMMDD / {店}-store-overall-YYYYMMDD / {店}-total-report-YYYYMMDD
+//   / BID_ITEM… / data+数字（8桁以上）。前に店コード、後ろに _getYYYYMMDD-HHMM や「 (1)」が付いていてもよい。
+//   ★データ行が0件（見出しだけ）のCSVは中身から種類を決められないので、名前を先に見る。決まりに合わなければ null（→今までどおり中身で判定）。
+function _ycKindFromFileName(name) {
+  const n = _ycStripGet(String(name || '')).replace(/^.*[\/\\]/, '').toLowerCase().replace(/\.csv$/, '');
+  const m = n.match(/(?:^|[-_ ])(item-reach|item_report|store-overall|total-report)-(20\d{6})(?!\d)/);
+  if (m) return ({ 'item-reach': 'ad', 'item_report': 'item', 'store-overall': 'overall', 'total-report': 'pr' })[m[1]];
+  if (/(?:^|[-_ ])bid_item/.test(n)) return 'bid';
+  if (/(?:^|[-_ ])data20\d{6,}/.test(n)) return 'proRate';
+  return null;
+}
+// 【v1.1157】その日・その種類に、もう数字が入っているか（0件のファイルで数字を消さないための判定。§545）
+function _ycDailyHasNumbers(kind, v) {
+  if (v == null) return false;
+  if (kind === 'overall') return (+v || 0) !== 0;
+  if (kind === 'pr') return !!(v && ((+v.cost || 0) || (+v.sales || 0) || (+v.clickAll || 0) || (+v.imprAll || 0)));
+  return !!(v && typeof v === 'object' && Object.keys(v).length);
+}
 // 【v1.0526】種別を決めたうえで日付を取る。最新値種別(④⑤)は必ず null を返す。
 function reportDateFor(key, filename, rows) {
   const t = reportTypeOf(key);
@@ -13488,15 +13507,16 @@ function _ycParseDailyByDate(kind, dt, rows) {
   if (kind === 'overall') {
     const parsed = parseOverallDaily(rows);
     if (Object.keys(parsed).length) return parsed;
-    const _nr = { [dt]: 0 }; Object.defineProperty(_nr, '__noRow', { value: true });   // 【v1.1105】行が無い（集計前など）の印（§491）
-    return _nr;
+    return { [dt]: 0 };   // 【v1.1157】行が無い＝その日は0円として扱う（前は「不足」の印を付けていた §491 → 0件のファイルは正常として扱う §545）
   }
   if (kind === 'item') return { [dt]: parseItemDaily(rows) };   // このCSVは日付列が無い＝ファイル名の日付
   if (kind === 'ad') {
     const parsed = parseAdDaily(rows);
     return Object.keys(parsed).length ? parsed : { [dt]: {} };
   }
-  return parsePrDaily(rows);   // pr：行が無ければ何も入れない（今までどおり）
+  { const parsed = parsePrDaily(rows);
+    if (Object.keys(parsed).length || (rows && rows.length)) return parsed;   // 行はあるが日付が読めない → 今までどおり何も入れない
+    return { [dt]: parsePrDaily([{ date: dt }])[dt] }; }   // 【v1.1157】行が0件 → その日は全部0（§545）
 }
 function _ycDailyRecCount(kind, v) {
   if (kind === 'overall' || kind === 'pr') return 1;
@@ -13521,7 +13541,7 @@ async function processFiles(files) {
   _dailyStageTs = { overall: {}, item: {}, ad: {}, pr: {} };            // 【v1.1047】
   _dailyStageNoRow = {};                                                  // 【v1.1105】
   _ycImportUnknown = [];   // 【v1.0836】店を判別できなかったファイル（アップロード実行の前に確認する）
-  const R = _ycImportReport = { picked: files.length, csv: csvFiles.length, used: 0, skipped: [], unreadable: [], multiDay: [], otherShop: [], kinds: {}, olderSnap: [], snapPick: [] };   /* 【v1.1143】olderSnap＝取り込み済みより古い⑤⑥／snapPick＝複数あった⑤⑥のうち使った1つ（§531） */
+  const R = _ycImportReport = { picked: files.length, csv: csvFiles.length, used: 0, skipped: [], unreadable: [], multiDay: [], otherShop: [], kinds: {}, olderSnap: [], snapPick: [], emptyZero: [], emptyKept: [], emptyLost: [] };   /* 【v1.1143】olderSnap＝取り込み済みより古い⑤⑥／snapPick＝複数あった⑤⑥のうち使った1つ（§531） */
   const isDaily = k => DAILY_TYPE_KEYS.indexOf(k) >= 0;
   const isSnap = k => k === 'bid' || k === 'proRate' || k === 'master';
 
@@ -13532,12 +13552,18 @@ async function processFiles(files) {
     const file = csvFiles[i];
     const m = { file, idx: i, name: file.name, base: _ycStripGet(file.name), rows: null, err: '', kind: 'unknown', date: null, ts: 0, tsBy: '', mtime: +file.lastModified || 0, byDate: null };
     try { m.rows = await readCsvFile(file); } catch (err) { m.err = '読み込めない（' + ((err && err.message) || err) + '）'; }
-    m.kind = m.rows ? classifyFile(m.base, m.rows) : (fileTypeFromName(m.base) || 'unknown');
+    // 【v1.1157】まずファイル名（拡張機能の決まった名前）で決める。合わなければ今までどおり中身で。0件・読めないときだけ、ゆるい名前判定も試す（§545）
+    m.empty = !!(m.rows && m.rows.length === 0);
+    m.kind = _ycKindFromFileName(m.base) || (m.rows ? classifyFile(m.base, m.rows) : 'unknown');
+    if (m.kind === 'unknown' && (!m.rows || m.empty)) m.kind = fileTypeFromName(m.base) || 'unknown';
     if (m.kind === 'unknown') {
-      R.unreadable.push({ name: m.name, reason: m.err || '種類を判定できない' });
-      log(`⚠ ${m.err ? '読み込めません' : '種別判定できず'}: ${m.name}${m.err ? '（' + m.err + '）' : ''}`, 'err');
+      const _why = m.err || (m.empty ? 'データ行が0件で、ファイル名も決まった形ではないため種類が分からない' : 'ファイル名が決まった形ではなく、中身からも種類を判定できない');
+      R.unreadable.push({ name: m.name, reason: _why });
+      log(`⚠ ${m.err ? '読み込めません' : '種別判定できず'}: ${m.name}（${_why}）`, 'err');
       continue;
     }
+    // 【v1.1157】最新値（⑤⑥・マスタ）が0件 → 入れない（設定値を空で上書きしないため）。同じ種類の、次に新しいファイルがあればそちらを使う
+    if (m.empty && isSnap(m.kind)) m.err = 'データ行が0件（設定値は前のまま）';
     // 【v1.0814】★別の店のレポートなら取り込まない（他店の売上が混ざると、あとから分離できない）
     if (m.rows) {
       const _sc = ycShopCheck(m.name, m.rows);   /* 【v1.0836】中身も見る */
@@ -13561,6 +13587,7 @@ async function processFiles(files) {
     else if (t2) { m.ts = t2; m.tsBy = '元のファイル名の日時'; }
     else { m.ts = m.mtime; m.tsBy = 'ファイルの更新日時'; }
     // 日別は先に中身を読み解いておく（2日以上入っているかを知るため。失敗は「読めなかった」→次に新しいものを使う）
+    if (m.empty && isDaily(m.kind) && !m.date) m.err = 'データ行が0件で、ファイル名に日付も無い';   // 【v1.1157】
     if (isDaily(m.kind) && m.date && m.rows) {
       try { m.byDate = _ycParseDailyByDate(m.kind, m.date, m.rows); }
       catch (err) { m.err = '中身を読み取れない（' + ((err && err.message) || err) + '）'; }
@@ -13584,10 +13611,11 @@ async function processFiles(files) {
   const chosen = [];
   groups.forEach(list => {
     // 新しい順。取得日時が同じなら更新日時が新しいほう、それも同じなら後に選ばれたほう
-    list.sort((a, b) => (b.ts - a.ts) || (b.mtime - a.mtime) || (b.idx - a.idx));
+    // 【v1.1157】★0件のファイルは後ろへ（取得が新しくても、数字の入っているファイルがあればそちらを使う。§545）
+    list.sort((a, b) => ((a.empty ? 1 : 0) - (b.empty ? 1 : 0)) || (b.ts - a.ts) || (b.mtime - a.mtime) || (b.idx - a.idx));
     let picked = null;
     list.forEach(m => {
-      if (picked) { R.skipped.push(m); return; }
+      if (picked) { if (m.empty && !picked.empty && m.ts > picked.ts) R.emptyLost.push({ name: m.name, kind: m.kind, date: m.date, used: picked.name }); else R.skipped.push(m); return; }
       if (m.err || !m.rows) { R.unreadable.push({ name: m.name, reason: m.err || '読み込めない' }); return; }   // いちばん新しいのが壊れていたら次へ
       picked = m;
     });
@@ -13609,6 +13637,16 @@ async function processFiles(files) {
       R.used++;
       // 【v1.0526】日別4種：日付が取れたものは日別として取り込む（6. その日・その種類を丸ごと入れ替え＝commitUpload）
       const _dt = m.date;
+      // 【v1.1157】0件（見出しだけ）のファイル：その日にまだ数字が無ければ「0件」として入れる。もう数字が入っている日は触らない（§545）
+      if (_dt && m.byDate && m.empty) {
+        const _t = reportTypeOf(kind), _cur = (ensureDaily()[kind] || {})[_dt];
+        if (_ycDailyHasNumbers(kind, _cur)) {
+          R.used = Math.max(0, R.used - 1); R.emptyKept.push({ name: m.name, kind, date: _dt });
+          log(`⏭ ${_t.badge} ${_t.label} ${_ycMd(_dt)}：データ行が0件のファイルです。この日はもう数字が入っているので、そのままにします（0では上書きしません）（${file.name}）`, 'info');
+          continue;
+        }
+        R.emptyZero.push({ name: m.name, kind, date: _dt });
+      }
       if (_dt && m.byDate) {
         const keys = Object.keys(m.byDate).sort();
         let _recs = 0, _put = 0;
@@ -13619,7 +13657,8 @@ async function processFiles(files) {
         K.files++; keys.forEach(d => K.dates.add(d));
         _dailyStage.files.push({ kind, date: _dt, filename: file.name });
         log(`✓ ${reportTypeOf(kind).badge} ${reportTypeOf(kind).label} を日別バッファへ（${_dt}${keys.length > 1 ? ` 他${keys.length - 1}日` : ''} / ${_recs}件 / 取得 ${_ycFmtTs(m.ts)}）`
-          + (_put < keys.length ? `（${keys.length - _put}日は、もっと新しいファイルのほうを使います）` : ''), 'ok');
+          + (_put < keys.length ? `（${keys.length - _put}日は、もっと新しいファイルのほうを使います）` : '')
+          + (m.empty ? '　※データ行が0件のファイル＝この日は「0件」として入れます' : ''), 'ok');
         _dailySlotSummary(kind);
         continue;
       }
@@ -13697,6 +13736,11 @@ function _ycImportReportLog(R) {
     log(`　${t.badge} ${t.label}：${_ycMd(ds[0])}〜${_ycMd(ds[ds.length - 1])} の${ds.length}日分`
       + (miss.length ? `　ℹ この間で無い日：${short(miss.map(_ycMd), 10)}（その日に実績が無くファイルが出なかっただけのこともあります）` : ''), miss.length ? 'warn' : 'ok');
   });
+  /* 【v1.1157】0件（見出しだけ）のファイル（§545） */
+  { const nm = x => `${(reportTypeOf(x.kind) || {}).badge || ''}${_ycMd(x.date)}`;
+    if ((R.emptyZero || []).length) log(`　ℹ データ行が0件のファイル → その日は「0件」として入れます：${short(R.emptyZero.map(nm), 12)}（まだYahoo側に数字が出ていないだけのこともあります。あとで数字の入ったファイルを取り込めば置き換わります）`, 'info');
+    if ((R.emptyKept || []).length) log(`　ℹ データ行が0件のファイル → もう数字が入っている日なので、そのまま：${short(R.emptyKept.map(nm), 12)}`, 'info');
+    if ((R.emptyLost || []).length) log(`　ℹ データ行が0件のファイル → 同じ日の、数字が入っている別のファイルを使います：${short(R.emptyLost.map(nm), 12)}`, 'info'); }
   if (R.multiDay.length) log(`　ℹ 期間が2日以上のファイル（今までどおり日ごとに分けて取り込み）：${short(R.multiDay.map(x => `${x.name}（${_ycMd(x.from)}〜${_ycMd(x.to)}）`), 5)}`, 'warn');
   if (R.unreadable.length) log(`　⚠ 読めなかったファイル：${short(R.unreadable.map(x => `${x.name}（${x.reason}）`), 6)}`, 'err');
   if (R.otherShop.length) log(`　⛔ 別のショップのため取り込まない：${short(R.otherShop, 6)}`, 'err');
